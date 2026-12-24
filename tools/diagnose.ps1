@@ -212,6 +212,36 @@ W ""
 W "NOTE: dev.effect.* classes only exist after 'gradlew.bat build' or in the"
 W "loom dev-compile output. A MISS here means compile first, not a bad mixin."
 
+# --- 8. BYTECODE: real call sites (javap -c) ---
+# Signatures alone cannot show WHERE a method is invoked; mixin redirects
+# depend on the call site, so scan bytecode for the needles that matter.
+function Probe-Bytecode($title, $class, $needle) {
+  W ""
+  W ("===== " + $title + " : " + $class + "  needle=" + $needle + " =====")
+  try {
+    $bc = & $javap -c -p -cp $cp $class 2>&1
+    $current = '(top-level)'
+    $hits = 0
+    foreach ($line in $bc) {
+      if ($line -match '^  \S.*\(.*\)' -or $line -match '^  static \{\};') {
+        $current = $line.Trim()
+      }
+      if ($line -match [regex]::Escape($needle)) {
+        W ("  [" + $current + "]")
+        W ("    " + $line.Trim())
+        $hits++
+      }
+    }
+    if ($hits -eq 0) { W "  (no hits)" }
+  } catch { W ("javap error: " + $_) }
+}
+W ""
+W "===== 8. BYTECODE SCAN (javap -c, real call sites) ====="
+Probe-Bytecode "frame-limit call sites" 'net.minecraft.client.Minecraft' 'getFramerateLimit:'
+Probe-Bytecode "openScreenButton call sites" 'net.minecraft.client.gui.screens.options.OptionsScreen' 'Method openScreenButton:'
+Probe-Bytecode "video key literal" 'net.minecraft.client.gui.screens.options.OptionsScreen' 'String options.video'
+Probe-Bytecode "VideoSettingsScreen construction" 'net.minecraft.client.gui.screens.options.OptionsScreen' 'VideoSettingsScreen.'
+
 $sb.ToString() | Out-File -FilePath $out -Encoding utf8
 W ""
 W ("SAVED TO: " + $out)

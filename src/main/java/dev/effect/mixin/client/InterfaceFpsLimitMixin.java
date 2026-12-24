@@ -5,29 +5,33 @@ import dev.effect.EffectConfig;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Applies an optional additional FPS cap while a menu screen is open. */
-@Mixin(Minecraft.class)
+/**
+ * Applies an optional additional FPS cap while a menu screen is open.
+ *
+ * <p>Injected at the return of the limit getter itself instead of redirecting
+ * a call site: Minecraft 26.2 reads the limit in {@code renderFrame}, and a
+ * getter-level hook keeps working wherever the frame loop consumes it.
+ */
+@Mixin(FramerateLimitTracker.class)
 public abstract class InterfaceFpsLimitMixin {
 
-    @Redirect(
-            method = "run",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lcom/mojang/blaze3d/platform/FramerateLimitTracker;getFramerateLimit()I"
-            )
-    )
-    private int effect$limitInterfaceFps(FramerateLimitTracker tracker) {
-        Minecraft minecraft = (Minecraft) (Object) this;
-        int vanillaLimit = tracker.getFramerateLimit();
-        int interfaceLimit = EffectConfig.get().effectiveInterfaceFpsLimit();
-        if (interfaceLimit == 0 || minecraft.gui.screen() == null || interfaceLimit >= 260) {
-            return vanillaLimit;
+    @Inject(method = "getFramerateLimit", at = @At("RETURN"), cancellable = true)
+    private void effect$limitInterfaceFps(CallbackInfoReturnable<Integer> cir) {
+        EffectConfig cfg = EffectConfig.get();
+        int interfaceLimit = cfg.effectiveInterfaceFpsLimit();
+        if (interfaceLimit == 0 || interfaceLimit >= 260) {
+            return;
         }
-        if (vanillaLimit <= 0 || vanillaLimit >= 260) {
-            return interfaceLimit;
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft == null || minecraft.gui.screen() == null) {
+            return;
         }
-        return Math.min(vanillaLimit, interfaceLimit);
+        int vanillaLimit = cir.getReturnValueI();
+        if (vanillaLimit <= 0 || vanillaLimit >= 260 || vanillaLimit > interfaceLimit) {
+            cir.setReturnValue(interfaceLimit);
+        }
     }
 }
