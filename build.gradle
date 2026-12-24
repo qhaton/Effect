@@ -15,10 +15,13 @@ repositories {
 	// libraries from automatically. Add more here only when depending on
 	// other mods.
 
-	// ModMenu API (compile-only, for the in-game config screen button)
+	// ModMenu API (compile-only, for the in-game config screen button).
+	// CurseMaven mirrors the CurseForge file modmenu-20.0.4.jar for 26.2
+	// (project 308702, file 9927914) - more reliable than the Terraformers
+	// maven host, which can time out.
 	maven {
-		name = 'TerraformersMC'
-		url = 'https://maven.terraformersmc.com/releases/'
+		name = 'CurseMaven'
+		url = 'https://cursemaven.com'
 	}
 }
 
@@ -43,7 +46,8 @@ dependencies {
 	// ModMenu API - compile only. ModMenu itself provides it at runtime when
 	// installed; if the player does not have ModMenu the integration is simply
 	// inert (the "modmenu" entrypoint is never loaded).
-	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	// modmenu_version here is the CurseForge file id of modmenu-20.0.4 (26.2).
+	compileOnly "curse.maven:modmenu-308702:${project.modmenu_version}"
 }
 
 processResources {
