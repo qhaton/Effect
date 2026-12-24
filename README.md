@@ -61,8 +61,10 @@ particle budget, телеметрия, interface FPS cap, entity culling, экр
   anisotropy, transparency и другие graphics options;
 - **Performance** — необязательный куллинг сущностей по дистанции и глобальный
   бюджет client particles;
-- **Water & Glass** — переключатели прозрачной воды и connected glass (скрытие
-  общих граней между одинаковыми transparent-блоками), плюс vanilla
+- **Water & Glass** — переключатели прозрачной воды и connected glass:
+  внутренние грани одинаковых стёклов скрываются, а грани в середине
+  стены/пола запекаются без рамки (UV-crop), чтобы поверхность читалась
+  единым полотном; внешний контур стекла сохраняется. Плюс vanilla
   transparency-related options;
 - **Shadows** — vanilla entity shadows, entity distance и density частиц;
   авторитетные entity ticking, collisions и pathfinding намеренно не

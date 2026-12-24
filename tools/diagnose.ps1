@@ -241,6 +241,8 @@ Probe-Exists 'dev.effect.mixin.client.EntityRenderCullMixin'
 Probe-Exists 'dev.effect.mixin.client.EffectOptionsScreenMixin'
 Probe-Exists 'dev.effect.mixin.client.FluidRendererMixin'
 Probe-Exists 'dev.effect.mixin.client.BlockBehaviourMixin'
+Probe-Exists 'dev.effect.mixin.client.ModelBlockRendererMixin'
+Probe-Exists 'dev.effect.client.ConnectedGlass'
 Probe-Exists 'dev.effect.client.EffectModMenu'
 Probe-Exists 'com.terraformersmc.modmenu.api.ModMenuApi'
 W ""
@@ -261,6 +263,9 @@ Probe-Bytecode "fluid tesselate entry" 'net.minecraft.client.renderer.block.Flui
 Probe-Bytecode "water tint call (transparent water)" 'net.minecraft.client.renderer.block.FluidRenderer' 'colorInWorld:'
 Probe-Bytecode "skipRendering hook (connected glass)" 'net.minecraft.world.level.block.state.BlockBehaviour' 'skipRendering:'
 Probe-Bytecode "shouldRenderFace caller" 'net.minecraft.world.level.block.Block' 'shouldRenderFace:'
+Probe-Bytecode "quad output call sites (CTM)" 'net.minecraft.client.renderer.block.ModelBlockRenderer' 'putQuadWithTint:'
+Probe "baked-quad UV packing" 'net.minecraft.client.model.geom.builders.UVPair' 'pack|unpack'
+Probe "sprite UV mapping (0..1 local)" 'net.minecraft.client.renderer.texture.TextureAtlasSprite' 'getU|getV'
 
 $sb.ToString() | Out-File -FilePath $out -Encoding utf8
 W ""

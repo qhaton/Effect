@@ -9,6 +9,7 @@
     "EntityRenderCullMixin",
     "FluidRendererMixin",
     "InterfaceFpsLimitMixin",
+    "ModelBlockRendererMixin",
     "MinecraftTelemetryMixin",
     "ParticleLimitMixin"
   ],
