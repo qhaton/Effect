@@ -5,6 +5,7 @@
 	"mixins": [
 		"EntityRenderCullMixin",
 		"SquareChunkRenderMixin",
+		"VerticalChunkCullMixin",
 		"LightThrottleMixin",
 		"FastLanguageReloadMixin"
 	],

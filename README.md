@@ -23,7 +23,7 @@
 ./gradlew genSources     # подтянуть декомпилированный исходник игры (для навигации)
 ```
 
-Установите `build/libs/effect-1.1.0.jar` в `mods/` своего профиля 26.2.
+Установите `build/libs/effect-1.2.0.jar` в `mods/` своего профиля 26.2.
 
 ## Конфигурация
 
@@ -38,7 +38,7 @@ Effect не нужен. Настройки задаются вручную: фа
 | `enableEntityTickCulling` + `entityTickCullRadius` | Сервер/сим не тикает сущностей дальше `radius` блоков от любого игрока | ✅ реализовано (opt-in) |
 | `enableEntityRenderCulling` + `entityRenderCullDistance` | Клиент не рендерит сущностей дальше `distance` блоков от камеры | ✅ реализовано (opt-in) |
 | `enableSquareChunkRender` + `squareChunkRadius` | **Квадратная область загрузки чанков вокруг игрока** вместо круга — меньше «столбиков» по диагоналям | ✅ реализовано (opt-in) |
-| `enableVerticalChunkCull` + `verticalChunkCullSections` | Вертикальное отсечение чанков (не рисовать столбики далеко выше/ниже игрока) | 🔧 в работе (следующий шаг) |
+| `enableVerticalChunkCull` + `verticalChunkCullSections` | Вертикальное отсечение секций чанков — не отправляет в отрисовку секции далеко выше/ниже игрока | ✅ реализовано (opt-in) |
 | `enableFastLighting` + `lightUpdateInterval` | Троттлинг светового движка — пересчёт света раз в N вызовов | ✅ реализовано (opt-in) |
 | `enableFastLanguageReload` | Повторный выбор того же языка не вызывает полный reload (без фриза) | ✅ реализовано (opt-in) |
 | `enableParticleLimit` + `maxParticles` | Ограничение числа живых частиц на клиенте | 🔜 следующая итерация |
@@ -85,6 +85,7 @@ src/main/java/dev/effect/
   mixin/EntityTickCullMixin.java            # логика/физика сущностей (server)
   mixin/client/EntityRenderCullMixin.java   # рендер сущностей (shouldRender)
   mixin/client/SquareChunkRenderMixin.java  # квадратная загрузка чанков вокруг игрока
+  mixin/client/VerticalChunkCullMixin.java  # вертикальное отсечение секций чанков
   mixin/client/LightThrottleMixin.java      # троттлинг светового движка
   mixin/client/FastLanguageReloadMixin.java # быстрая смена языка
 ```
@@ -95,8 +96,8 @@ src/main/java/dev/effect/
 2. ✅ Квадратная загрузка чанков вокруг игрока (запрос пользователя).
 3. ✅ Троттлинг освещения.
 4. ✅ Быстрая смена языка (без полного reload).
-5. 🔧 Вертикальное отсечение чанков (нужны поля RenderSection из диагностики).
-6. 🔜 Быстрый запуск игры.
-7. 🔜 Частицы: жёсткий лимит + приоритетные типы.
+5. ✅ Вертикальное отсечение секций чанков.
+6. 🔜 Лимит частиц (жёсткий лимит + приоритетные типы).
+7. 🔜 Быстрый запуск игры.
 8. 🔜 Физика: скип коллизий неподвижных сущностей, батчинг движения.
 9. 🔜 HUD с FPS/графом и авто-тюнингом переключателей.
