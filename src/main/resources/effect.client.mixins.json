@@ -8,11 +8,13 @@
     "EffectOptionsScreenMixin",
     "EntityRenderCullMixin",
     "FluidRendererMixin",
+    "HudMixin",
     "InterfaceFpsLimitMixin",
     "LevelRendererMixin",
-    "ModelBlockRendererMixin",
     "MinecraftTelemetryMixin",
-    "ParticleLimitMixin"
+    "ModelBlockRendererMixin",
+    "ParticleLimitMixin",
+    "PauseScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

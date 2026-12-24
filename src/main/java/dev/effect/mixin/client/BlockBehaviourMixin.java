@@ -2,6 +2,7 @@ package dev.effect.mixin.client;
 
 import dev.effect.EffectConfig;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,6 +21,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * renders every internal face. The hook sits on the base method that
  * {@code Block.shouldRenderFace} consults, and only ever returns early for
  * same-block transparent pairs, so unrelated rendering is untouched.
+ *
+ * <p>With {@code cullLeaves} on it also hides faces shared by two leaf
+ * blocks (Cull Leaves): fancy leaves normally render every interior face of
+ * a canopy, which costs fill rate; the base hook is reached exactly in that
+ * mode because {@code LeavesBlock.skipRendering} short-circuits only in the
+ * fast/already-culling mode.
  */
 @Mixin(BlockBehaviour.class)
 public class BlockBehaviourMixin {
@@ -29,6 +36,12 @@ public class BlockBehaviourMixin {
         if (EffectConfig.get().connectedGlass
                 && state.getBlock() == neighborState.getBlock()
                 && state.getBlock() instanceof TransparentBlock) {
+            cir.setReturnValue(true);
+            return;
+        }
+        if (EffectConfig.get().cullLeaves
+                && state.getBlock() instanceof LeavesBlock
+                && neighborState.getBlock() instanceof LeavesBlock) {
             cir.setReturnValue(true);
         }
     }

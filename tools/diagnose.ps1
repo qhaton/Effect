@@ -273,6 +273,22 @@ Probe-Bytecode "block entity extraction iterator" 'net.minecraft.client.renderer
 Probe "main camera accessor" 'net.minecraft.client.renderer.GameRenderer' 'getMainCamera'
 Probe "vertical limit config field" 'dev.effect.EffectConfig' 'verticalSectionLimit'
 
+W ""
+W "===== 9. BATCH-2 WAVE-1 (leaf culling, pause menu, crosshair, UI cap) ====="
+Probe-Exists 'net.minecraft.world.level.block.LeavesBlock'
+Probe-Bytecode "leaf/glass skipRendering hook" 'net.minecraft.world.level.block.state.BlockBehaviour' 'skipRendering:'
+Probe "leaf culling config field" 'dev.effect.EffectConfig' 'cullLeaves'
+Probe "UI FPS cap constant" 'dev.effect.EffectConfig' 'INTERFACE_FPS_LIMIT'
+Probe-Exists 'dev.effect.mixin.client.BlockBehaviourMixin'
+Probe-Exists 'dev.effect.mixin.client.PauseScreenMixin'
+Probe-Exists 'dev.effect.mixin.client.HudMixin'
+Probe-Exists 'net.minecraft.client.gui.screens.PauseScreen'
+Probe-Bytecode "pause grid row helper addChild" 'net.minecraft.client.gui.layouts.GridLayout$RowHelper' 'addChild:'
+Probe "pause button redirect" 'dev.effect.mixin.client.PauseScreenMixin' 'RowHelper;add'
+Probe-Exists 'net.minecraft.client.gui.Hud'
+Probe-Bytecode "crosshair blit call site" 'net.minecraft.client.gui.Hud' 'blitSprite:'
+Probe "crosshair centering redirect" 'dev.effect.mixin.client.HudMixin' 'extractCrosshair'
+
 $sb.ToString() | Out-File -FilePath $out -Encoding utf8
 W ""
 W ("SAVED TO: " + $out)

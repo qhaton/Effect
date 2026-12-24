@@ -9,7 +9,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Applies an optional additional FPS cap while a menu screen is open.
+ * Hard-caps menu FPS at {@link EffectConfig#INTERFACE_FPS_LIMIT} while a
+ * screen is open — the old tunable was removed on request.
  *
  * <p>Injected at the return of the limit getter itself instead of redirecting
  * a call site: Minecraft 26.2 reads the limit in {@code renderFrame}, and a
@@ -20,15 +21,11 @@ public abstract class InterfaceFpsLimitMixin {
 
     @Inject(method = "getFramerateLimit", at = @At("RETURN"), cancellable = true)
     private void effect$limitInterfaceFps(CallbackInfoReturnable<Integer> cir) {
-        EffectConfig cfg = EffectConfig.get();
-        int interfaceLimit = cfg.effectiveInterfaceFpsLimit();
-        if (interfaceLimit == 0 || interfaceLimit >= 260) {
-            return;
-        }
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null || minecraft.gui.screen() == null) {
             return;
         }
+        int interfaceLimit = EffectConfig.INTERFACE_FPS_LIMIT;
         int vanillaLimit = cir.getReturnValueI();
         if (vanillaLimit <= 0 || vanillaLimit >= 260 || vanillaLimit > interfaceLimit) {
             cir.setReturnValue(interfaceLimit);

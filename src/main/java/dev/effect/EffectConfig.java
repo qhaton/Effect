@@ -30,8 +30,15 @@ public final class EffectConfig {
     public boolean enableParticleLimit = false;
     public int maxParticles = 2000;
 
-    /** Additional cap for menu screens. Zero or a negative value disables it. */
-    public int interfaceFpsLimit = 0;
+    /**
+     * Fixed FPS cap for menu screens. The former {@code interfaceFpsLimit}
+     * setting was removed on request: UI always runs at this cap while a
+     * screen is open; gameplay FPS is unaffected.
+     */
+    public static final int INTERFACE_FPS_LIMIT = 30;
+
+    /** Cull faces hidden between neighbouring leaf blocks (Cull Leaves). */
+    public boolean cullLeaves = true;
 
     /** Bake a reduced water tint alpha so water renders transparent. */
     public boolean transparentWater = true;
@@ -76,8 +83,8 @@ public final class EffectConfig {
                     if (obj.has("maxParticles")) {
                         cfg.maxParticles = obj.get("maxParticles").getAsInt();
                     }
-                    if (obj.has("interfaceFpsLimit")) {
-                        cfg.interfaceFpsLimit = obj.get("interfaceFpsLimit").getAsInt();
+                    if (obj.has("cullLeaves")) {
+                        cfg.cullLeaves = obj.get("cullLeaves").getAsBoolean();
                     }
                     if (obj.has("transparentWater")) {
                         cfg.transparentWater = obj.get("transparentWater").getAsBoolean();
@@ -119,11 +126,6 @@ public final class EffectConfig {
     /** A long limit avoids overflow when the active and queued counts are added. */
     public long effectiveMaxParticles() {
         return maxParticles < 0 ? Long.MAX_VALUE : maxParticles;
-    }
-
-    /** Zero and negative values mean that no additional interface cap is applied. */
-    public int effectiveInterfaceFpsLimit() {
-        return Math.max(0, interfaceFpsLimit);
     }
 
     /** Write the current values back to config/effect.json. */

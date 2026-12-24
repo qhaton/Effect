@@ -50,20 +50,24 @@ powershell -ExecutionPolicy Bypass -File tools\diagnose.ps1
 ```
 
 Скрипт проверяет через `javap` именно те API, от которых зависят текущие hooks:
-particle budget, телеметрия, interface FPS cap, entity culling, экран настроек и
-команда `/effect`. Он печатает сигнатуры и сохраняет `effect-diagnose.txt` рядом с
-проектом. Пришлите его вывод, если после сборки появится mixin/sig mismatch или краш.
+particle budget, телеметрия, entity culling, куллинг листвы, меню паузы, прицел,
+вертикальный лимит секций, экран настроек и команда `/effect`. Он печатает
+сигнатуры и сохраняет `effect-diagnose.txt` рядом с проектом. Пришлите его вывод,
+если после сборки появится mixin/sig mismatch или краш.
 
 ## Экран настроек
 
 **Options → Video Settings** открывает один экран Effect с вкладками:
 
-- **General** — vanilla FPS/VSync/GUI scale/gamma и дополнительный cap для меню;
+- **General** — vanilla FPS/VSync/GUI scale/gamma (меню всегда ограничено
+  30 FPS — фиксированная настройка, убрана из экрана по запросу);
 - **Quality** — vanilla render/simulation distance, AO, облака, mipmaps,
-  anisotropy, transparency и другие graphics options;
+  anisotropy, transparency и другие graphics options; прицел центрируется
+  точно (фикс MC-157252, смещение растёт с GUI scale);
 - **Performance** — необязательный куллинг сущностей по дистанции, глобальный
-  бюджет client particles и вертикальный лимит секций мира (рисовать секции
-  только на N блоков выше/ниже камеры; секции пропускаются только при
+  бюджет client particles, скрытие внутренних граней между блоками листвы
+  (Cull Leaves, `cullLeaves`) и вертикальный лимит секций мира (рисовать
+  секции только на N блоков выше/ниже камеры; секции пропускаются только при
   отрисовке и остаются в списках видимости);
 - **Water & Glass** — переключатели прозрачной воды и connected glass:
   внутренние грани одинаковых стёклов скрываются, а грани в середине
@@ -85,8 +89,23 @@ boolean → toggle, integer → slider + числовое поле, enum → cyc
 Некорректные, частичные, `NaN` и infinite значения не применяются и подсвечиваются
 красным; parsing выполняется с защитой от исключений. Для entity distance
 invalid/negative значения отключают необязательный куллинг; для particle limit
-отрицательное значение означает unlimited; для menu FPS cap `0` отключает
-дополнительный cap.
+отрицательное значение означает unlimited.
+
+## HUD и меню паузы
+
+- **Прицел** — ваниль позиционирует 15×15 спрайт целочисленным делением
+  (MC-157252): при чётной ширине экрана центр уезжает на пол-пикселя GUI, и с
+  ростом GUI scale это превращается в несколько физических пикселей. Мод
+  доводит смещение до точного значения перед blit; спрайты других размеров из
+  resource packs тоже встают по центру.
+- **Меню паузы** — убраны четыре rarely-used кнопки: `Advancements`,
+  `Statistics`, `Send feedback`, `Report bugs` (сетка перестраивается и меню
+  становится короче). Остальные кнопки (Back to game, Options, Open to LAN /
+  Social, Save and Quit) на месте; вернуть любую — удалить соответствующую
+  строку в `PauseScreenMixin`.
+- **UI FPS** — пока открыт любой screen, рендер ограничен 30 FPS
+  (`EffectConfig.INTERFACE_FPS_LIMIT`); на геймплей не влияет. Прежняя
+  настройка `interfaceFpsLimit` удалена.
 
 ## Конфигурация
 
@@ -98,7 +117,8 @@ invalid/negative значения отключают необязательны�
 | `entityRenderCullDistance` | дистанция от камеры; invalid/negative отключают необязательный куллинг |
 | `enableParticleLimit` | включает глобальный budget активных + queued client particles |
 | `maxParticles` | budget; отрицательное значение — unlimited |
-| `interfaceFpsLimit` | дополнительный cap только когда открыт menu; `0` — off |
+| `cullLeaves` | скрывать внутренние грани между блоками листвы (Cull Leaves); `true` по умолчанию |
+| `INTERFACE_FPS_LIMIT` | фиксированный cap UI = 30 FPS, пока открыт screen (настройка удалена) |
 
 Команда `/effect status` показывает только актуальные настройки. Мод не содержит
 собственного HTTP/WebSocket-кода и не отправляет telemetry. Ванильный

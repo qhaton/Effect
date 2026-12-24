@@ -21,7 +21,7 @@ public class EffectModClient implements ClientModInitializer {
                                             + " (distance=" + cfg.entityRenderCullDistance + "), "
                                             + "particleLimit=" + cfg.enableParticleLimit
                                             + " (max=" + cfg.maxParticles + "), "
-                                            + "interfaceFpsLimit=" + cfg.effectiveInterfaceFpsLimit()
+                                            + "uiFpsCap=" + EffectConfig.INTERFACE_FPS_LIMIT
                                             + ", telemetry=disabled"
                             ));
                             return 1;
