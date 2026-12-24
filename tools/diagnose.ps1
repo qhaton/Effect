@@ -118,6 +118,52 @@ Probe "LevelRenderer"    "net.minecraft.client.renderer.LevelRenderer"        "r
 Probe "LightTexture"     "net.minecraft.client.renderer.LightTexture"         "turnOnLightLayer|turnOffLightLayer|updateLightTexture|light"
 Probe "ClientLevel"      "net.minecraft.client.multiplayer.ClientLevel"       "getLightEngine|LevelLightEngine|light"
 
+# --- CHUNKS / RENDER DISTANCE (for extra task #3) ---
+W ""
+W "===== discovery: chunk / render classes ====="
+$chunkcands = @(
+ 'net.minecraft.client.multiplayer.ClientChunkCache',
+ 'net.minecraft.client.multiplayer.ClientLevel',
+ 'net.minecraft.client.renderer.LevelRenderer',
+ 'net.minecraft.client.renderer.ViewArea',
+ 'net.minecraft.client.renderer.chunk.SectionRenderDispatcher',
+ 'net.minecraft.server.level.ChunkMap',
+ 'net.minecraft.server.level.ServerChunkCache',
+ 'net.minecraft.world.level.chunk.LevelChunk',
+ 'net.minecraft.world.level.chunk.status.ChunkStatus'
+)
+foreach($c in $chunkcands){
+  $r = & $javap -cp $cp $c 2>&1 | Select-Object -First 1
+  if(([string]$r) -match 'class |interface |enum '){ W ("OK   " + $c) } else { W ("MISS " + $c + "  ->  " + ([string]$r)) }
+}
+Probe "ClientChunkCache" "net.minecraft.client.multiplayer.ClientChunkCache" "updateViewCenter|updateViewRadius|drop|Chunk|radius|center|view"
+Probe "ViewArea"         "net.minecraft.client.renderer.ViewArea"           "update|radius|center|Renderer|setViewDistance|getViewDistance| reposition"
+Probe "LevelRenderer2"   "net.minecraft.client.renderer.LevelRenderer"      "renderDistance|compileSections|setupRender|visibleSections|countRenderedSections"
+Probe "Options"          "net.minecraft.client.Options"                     "renderDistance|simulationDistance|GraphicsMode|getRenderDistance"
+
+# --- LANGUAGE (for extra task #2: fast language reload) ---
+W ""
+W "===== discovery: language classes ====="
+$langcands = @(
+ 'net.minecraft.client.resources.language.LanguageManager',
+ 'net.minecraft.locale.Language',
+ 'net.minecraft.client.resources.language.ClientLanguage',
+ 'net.minecraft.server.packs.resources.ReloadableResourceManager',
+ 'net.minecraft.client.Minecraft'
+)
+foreach($c in $langcands){
+  $r = & $javap -cp $cp $c 2>&1 | Select-Object -First 1
+  if(([string]$r) -match 'class |interface |enum '){ W ("OK   " + $c) } else { W ("MISS " + $c + "  ->  " + ([string]$r)) }
+}
+Probe "LanguageManager"  "net.minecraft.client.resources.language.LanguageManager" "setSelected|onResourceManagerReload|getLanguage|Language|reload"
+Probe "Language"         "net.minecraft.locale.Language"                           "getInstance|getLanguage|reload"
+
+# --- STARTUP (for extra task #1: fast launch) ---
+W ""
+W "===== discovery: startup / loading classes ====="
+Probe "MinecraftRun"     "net.minecraft.client.Minecraft"                    "run\(|<init>|constructWidget|createContext|reloadResourceManager|setScreen"
+Probe "RasterMain"       "net.minecraft.client.main.Main"                    "main\("
+
 $sb.ToString() | Out-File -FilePath $out -Encoding utf8
 W ""
 W ("SAVED TO: " + $out)
