@@ -28,6 +28,14 @@ Effect не должен скрывать эти проблемы небезоп
 
 ## Chunk loading и lighting
 
+- Вертикальный лимит секций (Performance → "Vertical section limit") — это
+  draw-time skip: секции вне полосы не попадают в команды отрисовки, но
+  остаются в visibleSections (окклюзия, translucency resort, mesh rebuild, F3
+  и отладочные рендереры работают как обычно). К краю полосы мир обрывается
+  в пустоту — это ожидаемо, как и горизонтальный render distance. С
+  Sodium/другими заменами section pipeline хук не сработает (vanilla-путь
+  отрисовки). Block entities (сундуки, знаки) вне полосы тоже не рисуются.
+
 - Vanilla client chunk storage and light queues должны оставаться консистентными.
   Уменьшение render distance — допустимый user choice с visible pop-in; пропуск
   light updates или удаление render-section entries не является безопасным shortcut.

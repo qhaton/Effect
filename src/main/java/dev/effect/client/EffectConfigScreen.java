@@ -141,6 +141,11 @@ public class EffectConfigScreen extends VideoSettingsScreen {
                 value -> this.cfg.maxParticles = value.intValue()
         );
         this.addInfo("Particle budgeting is client-only and includes queued particles.");
+        this.addNumeric(
+                "Vertical section limit (0=off)", this.cfg.verticalSectionLimit, 0, 512, true,
+                value -> this.cfg.verticalSectionLimit = value.intValue()
+        );
+        this.addInfo("Sections outside the band are skipped at draw time; visibility lists stay intact.");
     }
 
     private void addWaterGlassOptions() {

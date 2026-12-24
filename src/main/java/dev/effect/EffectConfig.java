@@ -39,6 +39,13 @@ public final class EffectConfig {
     /** Hide faces shared by two same transparent blocks (connected glass). */
     public boolean connectedGlass = true;
 
+    /**
+     * Draw only chunk sections within this many blocks above/below the
+     * camera (0 = off). Sections are skipped at draw time only — they stay
+     * in the visibility lists, so no post-processing state is mutated.
+     */
+    public int verticalSectionLimit = 0;
+
     private static EffectConfig INSTANCE;
 
     public static EffectConfig get() {
@@ -77,6 +84,9 @@ public final class EffectConfig {
                     }
                     if (obj.has("connectedGlass")) {
                         cfg.connectedGlass = obj.get("connectedGlass").getAsBoolean();
+                    }
+                    if (obj.has("verticalSectionLimit")) {
+                        cfg.verticalSectionLimit = obj.get("verticalSectionLimit").getAsInt();
                     }
                     // Unknown keys from older Effect versions are intentionally
                     // ignored. This makes removing unsafe legacy hooks safe for
