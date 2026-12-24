@@ -3,6 +3,8 @@
   "package": "dev.effect.mixin.client",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "AbstractButtonMixin",
+    "AbstractScrollAreaMixin",
     "BlockBehaviourMixin",
     "ClientTelemetryMixin",
     "EffectOptionsScreenMixin",
@@ -10,11 +12,14 @@
     "FluidRendererMixin",
     "HudMixin",
     "InterfaceFpsLimitMixin",
+    "ItemEntityRendererMixin",
+    "ItemEntityRenderStateMixin",
     "LevelRendererMixin",
     "MinecraftTelemetryMixin",
     "ModelBlockRendererMixin",
     "ParticleLimitMixin",
-    "PauseScreenMixin"
+    "PauseScreenMixin",
+    "SoundManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

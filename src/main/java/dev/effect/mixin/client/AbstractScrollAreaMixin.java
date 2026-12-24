@@ -1,0 +1,70 @@
+package dev.effect.mixin.client;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractScrollArea;
+import net.minecraft.util.Mth;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * Smooth UI scrolling: mouse-wheel scroll sets a target instead of jumping,
+ * and the visible scroll position eases toward it every frame (option lists,
+ * video settings, chat-like areas — everything built on AbstractScrollArea).
+ * Scrollbar dragging, Home/End keys and resizes still apply directly; the
+ * eases adopt any external change on the next frame so nothing fights.
+ */
+@Mixin(AbstractScrollArea.class)
+public abstract class AbstractScrollAreaMixin {
+
+    @Shadow
+    public abstract double scrollAmount();
+
+    @Shadow
+    public abstract void setScrollAmount(double scrollAmount);
+
+    @Shadow
+    public abstract int maxScrollAmount();
+
+    @Unique
+    private double effect$targetScroll;
+
+    @Unique
+    private double effect$lastAppliedScroll;
+
+    @Unique
+    private boolean effect$hasSmoothTarget;
+
+    @Redirect(method = "mouseScrolled", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/components/AbstractScrollArea;setScrollAmount(D)V"))
+    private void effect$smoothWheelTarget(AbstractScrollArea area, double newAmount) {
+        // Vanilla already computed the desired position; animate to it instead.
+        this.effect$targetScroll = Mth.clamp(newAmount, 0.0, (double) this.maxScrollAmount());
+        this.effect$hasSmoothTarget = true;
+    }
+
+    @Inject(method = "extractScrollbar", at = @At("HEAD"))
+    private void effect$easeScroll(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
+        if (!this.effect$hasSmoothTarget) {
+            this.effect$lastAppliedScroll = this.scrollAmount();
+            return;
+        }
+        if (this.scrollAmount() != this.effect$lastAppliedScroll) {
+            // Someone else moved the scroll (drag, resize, key): adopt it.
+            this.effect$targetScroll = this.scrollAmount();
+        }
+        double diff = this.effect$targetScroll - this.scrollAmount();
+        if (Math.abs(diff) < 0.5) {
+            this.setScrollAmount(this.effect$targetScroll);
+            this.effect$lastAppliedScroll = this.scrollAmount();
+            this.effect$hasSmoothTarget = false;
+            return;
+        }
+        this.setScrollAmount(this.scrollAmount() + diff * 0.3);
+        this.effect$lastAppliedScroll = this.scrollAmount();
+    }
+}

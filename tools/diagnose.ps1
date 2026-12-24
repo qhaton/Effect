@@ -289,6 +289,22 @@ Probe-Exists 'net.minecraft.client.gui.Hud'
 Probe-Bytecode "crosshair blit call site" 'net.minecraft.client.gui.Hud' 'blitSprite:'
 Probe "crosshair centering redirect" 'dev.effect.mixin.client.HudMixin' 'extractCrosshair'
 
+W ""
+W "===== 10. BATCH-2 WAVE-2 (C418 music, smooth scroll, hover, flat items) ====="
+Probe-Exists 'net.minecraft.client.sounds.SoundManager'
+Probe-Bytecode "sound registration entry" 'net.minecraft.client.sounds.SoundManager$Preparations' 'handleRegistration:'
+Probe "music filter redirect" 'dev.effect.mixin.client.SoundManagerMixin' 'getSounds()'
+Probe "only C418 config field" 'dev.effect.EffectConfig' 'onlyC418Music'
+Probe-Exists 'net.minecraft.client.gui.components.AbstractScrollArea'
+Probe-Bytecode "scroll setter call site" 'net.minecraft.client.gui.components.AbstractScrollArea' 'setScrollAmount:'
+Probe "smooth scroll mixin" 'dev.effect.mixin.client.AbstractScrollAreaMixin' 'extractScrollbar'
+Probe-Exists 'net.minecraft.client.gui.components.AbstractButton'
+Probe "hover underline mixin" 'dev.effect.mixin.client.AbstractButtonMixin' 'extractWidgetRenderState'
+Probe-Exists 'net.minecraft.client.renderer.entity.ItemEntityRenderer'
+Probe-Bytecode "item submit call site" 'net.minecraft.client.renderer.entity.ItemEntityRenderer' 'submitMultipleFromCount:'
+Probe "flat item config field" 'dev.effect.EffectConfig' 'flatItemDrops'
+Probe-Exists 'dev.effect.client.GroundedItemState'
+
 $sb.ToString() | Out-File -FilePath $out -Encoding utf8
 W ""
 W ("SAVED TO: " + $out)

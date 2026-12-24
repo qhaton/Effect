@@ -40,6 +40,17 @@ public final class EffectConfig {
     /** Cull faces hidden between neighbouring leaf blocks (Cull Leaves). */
     public boolean cullLeaves = true;
 
+    /**
+     * c418only-style filter: inside vanilla {@code music.*} events only tracks
+     * whose file name contains "c418" survive, so post-1.16 composers never
+     * play. Events without any c418 track fall back to a pool collected during
+     * the same reload (or to the original list if the pool is empty).
+     */
+    public boolean onlyC418Music = true;
+
+    /** Lay dropped items flat on the ground and tumble them while airborne. */
+    public boolean flatItemDrops = true;
+
     /** Bake a reduced water tint alpha so water renders transparent. */
     public boolean transparentWater = true;
 
@@ -85,6 +96,12 @@ public final class EffectConfig {
                     }
                     if (obj.has("cullLeaves")) {
                         cfg.cullLeaves = obj.get("cullLeaves").getAsBoolean();
+                    }
+                    if (obj.has("onlyC418Music")) {
+                        cfg.onlyC418Music = obj.get("onlyC418Music").getAsBoolean();
+                    }
+                    if (obj.has("flatItemDrops")) {
+                        cfg.flatItemDrops = obj.get("flatItemDrops").getAsBoolean();
                     }
                     if (obj.has("transparentWater")) {
                         cfg.transparentWater = obj.get("transparentWater").getAsBoolean();

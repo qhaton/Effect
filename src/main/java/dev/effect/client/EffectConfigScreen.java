@@ -172,6 +172,11 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         this.addEntityDistanceOption();
         this.addOption(this.options.simulationDistance());
         this.addOption(this.options.particles());
+        this.addToggle(
+                "Flat item drops",
+                () -> this.cfg.flatItemDrops,
+                value -> this.cfg.flatItemDrops = value
+        );
         this.addInfo("Authoritative entity ticking, collisions and pathfinding are unchanged.");
     }
 
@@ -185,6 +190,11 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         this.addOption(this.options.biomeBlendRadius());
         this.addOption(this.options.vignette());
         this.addOption(this.options.attackIndicator());
+        this.addToggle(
+                "Only C418 music",
+                () -> this.cfg.onlyC418Music,
+                value -> this.cfg.onlyC418Music = value
+        );
         this.addInfo("Vanilla client telemetry and telemetry event logs are disabled by Effect.");
     }
 
