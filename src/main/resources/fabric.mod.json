@@ -3,7 +3,7 @@
 	"id": "effect",
 	"version": "${version}",
 	"name": "Effect",
-	"description": "Maximum FPS for Minecraft 26.2 (Fabric). Optimizes entity rendering, lighting, entity logic and physics. Iterative: each optimization is toggleable and crash-safe.",
+	"description": "Maximum FPS for Minecraft 26.2 (Fabric). Optimizes entity rendering, lighting, entity logic and physics. Settings are stored in config/effect.json. Compatible with ModMenu and other Fabric mods.",
 	"authors": [
 		"you"
 	],
@@ -19,9 +19,6 @@
 		],
 		"client": [
 			"dev.effect.client.EffectModClient"
-		],
-		"modmenu": [
-			"dev.effect.client.EffectModMenu"
 		]
 	},
 	"mixins": [
