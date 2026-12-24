@@ -60,7 +60,15 @@ $alljars = ''
 if(Test-Path $mods){
   $alljars = (Get-ChildItem $mods -Recurse -Filter *.jar -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }) -join ';'
 }
-$cp = "$merged;$client;$alljars"
+# include the project's own compiled classes/jars so entrypoint probes are real
+$projBits = @()
+$classesDir = Join-Path $proj 'build\classes\java\main'
+if(Test-Path $classesDir){ $projBits += $classesDir }
+$libsDir = Join-Path $proj 'build\libs'
+if(Test-Path $libsDir){
+  $projBits += (Get-ChildItem $libsDir -Filter *.jar -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+}
+$cp = (@($merged, $client) + $projBits + @($alljars)) -join ';'
 W ("classpath entries: " + (($cp -split ';') | Where-Object { $_ }).Count)
 
 # --- probe helpers (javap, no zip APIs -> robust) ---
@@ -87,8 +95,11 @@ function ProbeFull($title,$class){
 
 function Probe-Exists($class){
   try {
-    $r = & $javap -cp $cp $class 2>&1 | Select-Object -First 1
-    if(([string]$r) -match 'class |interface |enum |record '){ W ("OK   " + $class) } else { W ("MISS " + $class + "  ->  " + ([string]$r)) }
+    $lines = @(& $javap -cp $cp $class 2>&1 | Select-Object -First 4)
+    $s = ($lines -join "`n")
+    if($s -match 'class not found|error:'){ W ("MISS " + $class) }
+    elseif($s -match '\b(class|interface|enum|record)\b'){ W ("OK   " + $class) }
+    else { W ("MISS " + $class + "  ->  " + (($lines | Select-Object -First 2) -join ' / ')) }
   } catch { W ("MISS " + $class + "  ->  " + $_) }
 }
 
@@ -158,7 +169,8 @@ ProbeFull "OptionsScreen" 'net.minecraft.client.gui.screens.options.OptionsScree
 Probe "VideoSettingsScreen" 'net.minecraft.client.gui.screens.options.VideoSettingsScreen' 'init|OptionsList|public|protected'
 Probe "OptionsList" 'net.minecraft.client.gui.components.OptionsList' 'add|public|protected|OptionsList\('
 Probe "EditBox" 'net.minecraft.client.gui.components.EditBox' 'setValue|getValue|setFilter|setResponder|public'
-Probe "OptionInstance" 'net.minecraft.client.options.OptionInstance' 'value|applyValue|public'
+Probe-Exists 'net.minecraft.client.OptionInstance'
+Probe "OptionInstance" 'net.minecraft.client.OptionInstance' 'value|applyValue|public'
 
 # --- 6. /effect command registration ---
 W ""
