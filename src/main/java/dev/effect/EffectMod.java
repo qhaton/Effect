@@ -28,10 +28,17 @@ public class EffectMod implements ModInitializer {
 				.then(Commands.literal("status").executes(ctx -> {
 					EffectConfig cfg = EffectConfig.get();
 					ctx.getSource().sendSuccess(() -> Component.literal(
-							"[Effect] entityTickCulling=" + cfg.enableEntityTickCulling +
-							" (radius=" + cfg.entityTickCullRadius + "), " +
-							"entityRenderCulling=" + cfg.enableEntityRenderCulling +
+							"[Effect] tickCull=" + cfg.enableEntityTickCulling +
+							" (r=" + cfg.entityTickCullRadius + "), " +
+							"entityRenderCull=" + cfg.enableEntityRenderCulling +
 							" (dist=" + cfg.entityRenderCullDistance + "), " +
+							"squareChunks=" + cfg.enableSquareChunkRender +
+							" (r=" + cfg.squareChunkRadius + "), " +
+							"verticalCull=" + cfg.enableVerticalChunkCull +
+							" (sections=" + cfg.verticalChunkCullSections + "), " +
+							"fastLighting=" + cfg.enableFastLighting +
+							" (interval=" + cfg.lightUpdateInterval + "), " +
+							"fastLanguage=" + cfg.enableFastLanguageReload + ", " +
 							"particleLimit=" + cfg.enableParticleLimit +
 							" (max=" + cfg.maxParticles + ")"
 					), false);

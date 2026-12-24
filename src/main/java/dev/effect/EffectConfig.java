@@ -27,15 +27,38 @@ public final class EffectConfig {
 	/** Radius in blocks within which entities are always ticked. */
 	public int entityTickCullRadius = 128;
 
-	// ---- Rendering ----
+	// ---- Rendering: entities ----
 	/** Stop rendering entities beyond a configurable distance from the camera. */
 	public boolean enableEntityRenderCulling = false;
 	/** Render cull distance in blocks (squared at runtime). */
 	public double entityRenderCullDistance = 96.0;
 
+	// ---- Rendering: chunks (user task: square area around the player) ----
+	/**
+	 * Load/render chunks in a SQUARE area around the player instead of the
+	 * vanilla circle. Cuts the diagonal "columns" -> fewer chunks -> more FPS.
+	 */
+	public boolean enableSquareChunkRender = false;
+	/** Half-size of the loaded square, in chunks (radius of the box). */
+	public int squareChunkRadius = 8;
+
+	/**
+	 * Do not render chunk sections far above/below the player (the vertical
+	 * "columns"). Only draws a vertical window around the camera.
+	 */
+	public boolean enableVerticalChunkCull = false;
+	/** Vertical window half-height in chunk sections (16 blocks each). */
+	public int verticalChunkCullSections = 4;
+
 	// ---- Lighting ----
-	/** Placeholder for the lighting optimization (coming next iteration). */
+	/** Throttle light-engine updates so less work is done per frame. */
 	public boolean enableFastLighting = false;
+	/** Only run light updates every N-th tick (2 = half the light work). */
+	public int lightUpdateInterval = 2;
+
+	// ---- Language (user task: instant language switch) ----
+	/** Apply a language change without a full resource reload (no freeze). */
+	public boolean enableFastLanguageReload = false;
 
 	// ---- Particles ----
 	/** Cap the number of simultaneously alive particles on the client. */
@@ -62,7 +85,13 @@ public final class EffectConfig {
 					if (obj.has("entityTickCullRadius")) cfg.entityTickCullRadius = obj.get("entityTickCullRadius").getAsInt();
 					if (obj.has("enableEntityRenderCulling")) cfg.enableEntityRenderCulling = obj.get("enableEntityRenderCulling").getAsBoolean();
 					if (obj.has("entityRenderCullDistance")) cfg.entityRenderCullDistance = obj.get("entityRenderCullDistance").getAsDouble();
+					if (obj.has("enableSquareChunkRender")) cfg.enableSquareChunkRender = obj.get("enableSquareChunkRender").getAsBoolean();
+					if (obj.has("squareChunkRadius")) cfg.squareChunkRadius = obj.get("squareChunkRadius").getAsInt();
+					if (obj.has("enableVerticalChunkCull")) cfg.enableVerticalChunkCull = obj.get("enableVerticalChunkCull").getAsBoolean();
+					if (obj.has("verticalChunkCullSections")) cfg.verticalChunkCullSections = obj.get("verticalChunkCullSections").getAsInt();
 					if (obj.has("enableFastLighting")) cfg.enableFastLighting = obj.get("enableFastLighting").getAsBoolean();
+					if (obj.has("lightUpdateInterval")) cfg.lightUpdateInterval = obj.get("lightUpdateInterval").getAsInt();
+					if (obj.has("enableFastLanguageReload")) cfg.enableFastLanguageReload = obj.get("enableFastLanguageReload").getAsBoolean();
 					if (obj.has("enableParticleLimit")) cfg.enableParticleLimit = obj.get("enableParticleLimit").getAsBoolean();
 					if (obj.has("maxParticles")) cfg.maxParticles = obj.get("maxParticles").getAsInt();
 				}
@@ -79,5 +108,20 @@ public final class EffectConfig {
 
 	public double entityRenderCullDistanceSq() {
 		return entityRenderCullDistance * entityRenderCullDistance;
+	}
+
+	/** Radius of the loaded square, clamped to sane values. */
+	public int effectiveSquareRadius() {
+		return Math.max(2, Math.min(32, squareChunkRadius));
+	}
+
+	/** Vertical window half-height, clamped to sane values. */
+	public int effectiveVerticalSections() {
+		return Math.max(1, Math.min(16, verticalChunkCullSections));
+	}
+
+	/** Light update interval, clamped to >= 1. */
+	public int effectiveLightInterval() {
+		return Math.max(1, lightUpdateInterval);
 	}
 }

@@ -139,6 +139,12 @@ foreach($c in $chunkcands){
 Probe "ClientChunkCache" "net.minecraft.client.multiplayer.ClientChunkCache" "updateViewCenter|updateViewRadius|drop|Chunk|radius|center|view"
 Probe "ViewArea"         "net.minecraft.client.renderer.ViewArea"           "update|radius|center|Renderer|setViewDistance|getViewDistance| reposition"
 Probe "LevelRenderer2"   "net.minecraft.client.renderer.LevelRenderer"      "renderDistance|compileSections|setupRender|visibleSections|countRenderedSections"
+
+# --- RenderSection fields (for vertical chunk culling) ---
+W ""
+W "===== RenderSection internals (vertical cull) ====="
+Probe "RenderSection"    'net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection' "getOrigin|getX|getY|getZ|origin|public|int "
+Probe "SectionPos"       "net.minecraft.core.SectionPos"                    "x\(|y\(|z\(|blockToSection|asLong|origin"
 Probe "Options"          "net.minecraft.client.Options"                     "renderDistance|simulationDistance|GraphicsMode|getRenderDistance"
 
 # --- LANGUAGE (for extra task #2: fast language reload) ---
