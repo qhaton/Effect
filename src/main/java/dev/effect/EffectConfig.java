@@ -110,6 +110,17 @@ public final class EffectConfig {
 		return entityRenderCullDistance * entityRenderCullDistance;
 	}
 
+	/** Write the current values back to config/effect.json. */
+	public void save() {
+		try {
+			if (PATH.getParent() != null) Files.createDirectories(PATH.getParent());
+			Files.writeString(PATH, GSON.toJson(this));
+			EffectMod.LOGGER.info("[Effect] config saved to {}", PATH);
+		} catch (IOException | RuntimeException e) {
+			EffectMod.LOGGER.warn("[Effect] failed to save config: {}", e.getMessage());
+		}
+	}
+
 	/** Radius of the loaded square, clamped to sane values. */
 	public int effectiveSquareRadius() {
 		return Math.max(2, Math.min(32, squareChunkRadius));
