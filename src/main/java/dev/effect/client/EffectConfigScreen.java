@@ -84,7 +84,7 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         this.list.addSmall(this.options.guiScale(), this.options.gamma());
         this.addNumeric(
                 "Interface FPS cap (0=off)", this.cfg.interfaceFpsLimit, 30, 144, true,
-                value -> this.cfg.interfaceFpsLimit = (int) value
+                value -> this.cfg.interfaceFpsLimit = value.intValue()
         );
         this.addInfo("The additional cap applies while a menu screen is open.");
     }
@@ -118,7 +118,7 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         );
         this.addNumeric(
                 "Maximum particles (-1=unlimited)", this.cfg.maxParticles, 100, 8000, true,
-                value -> this.cfg.maxParticles = (int) value
+                value -> this.cfg.maxParticles = value.intValue()
         );
         this.addInfo("Particle budgeting is client-only and includes queued particles.");
     }
