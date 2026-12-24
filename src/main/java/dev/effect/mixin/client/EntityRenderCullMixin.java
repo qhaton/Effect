@@ -42,7 +42,13 @@ public abstract class EntityRenderCullMixin {
         if (minecraft == null || entity == minecraft.getCameraEntity() || entity == minecraft.crosshairPickEntity) {
             return;
         }
-        if (entity.getVehicle() != null || !entity.getPassengers().isEmpty() || entity instanceof Leashable) {
+        if (entity.getVehicle() != null || !entity.getPassengers().isEmpty()) {
+            return;
+        }
+        // Exempt only entities leashed right now: the follower renders the
+        // leash line, so culling it would erase the connection. Being Leashable
+        // (which most living entities are) must not disable culling.
+        if (entity instanceof Leashable leashable && leashable.isLeashed()) {
             return;
         }
 

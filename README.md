@@ -61,10 +61,11 @@ particle budget, телеметрия, interface FPS cap, entity culling, экр
   anisotropy, transparency и другие graphics options;
 - **Performance** — необязательный куллинг сущностей по дистанции и глобальный
   бюджет client particles;
-- **Water and Glass** — пока только vanilla transparency-related options;
+- **Water & Glass** — пока только vanilla transparency-related options;
   кастомный water/glass rendering ещё не реализован;
-- **Physics and Shadows** — vanilla entity shadows/particles; авторитетные
-  entity ticking, collisions и pathfinding намеренно не изменяются;
+- **Shadows** — vanilla entity shadows, entity distance и density частиц;
+  авторитетные entity ticking, collisions и pathfinding намеренно не
+  изменяются;
 - **Advanced** — blur, chunk fade и информация о отключённой телеметрии.
 
 Виджеты используют vanilla `OptionInstance` напрямую, поэтому стандартные
@@ -101,6 +102,9 @@ invalid/negative значения отключают необязательны�
 - [JVM arguments для G1GC, ZGC и Shenandoah](docs/JVM.md) — флаги подобраны по
   официальной документации JDK 25; runtime-проверку на вашем JDK выполняет отдельный
   скрипт. Не смешивайте collectors и не копируйте server-only тюнинг вслепую.
+- [Исследование Sodium: механики и применимость](docs/SODIUM-RESEARCH.md) —
+  как устроен Sodium и как он меняет экран настроек, почему «в 30 раз быстрее
+  Sodium» недостижимо миксинами, и какие его механики уже перенесены в Effect.
 - [Проблемы, которые нельзя безопасно исправить внутри client-мода](docs/LIMITATIONS.md)
   — драйверы Intel UHD, dedicated server TPS, chunk/light симуляция, конфликты с
   shader-модами и telemetry других модов/лаунчера.

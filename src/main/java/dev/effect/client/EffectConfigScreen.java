@@ -27,7 +27,7 @@ public class EffectConfigScreen extends VideoSettingsScreen {
 
     public EffectConfigScreen(Screen parent) {
         super(parent, Minecraft.getInstance(), Minecraft.getInstance().options);
-        this.layout.setHeaderHeight(64);
+        this.layout.setHeaderHeight(88);
     }
 
     @Override
@@ -35,15 +35,23 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         LinearLayout header = this.layout.addToHeader(LinearLayout.vertical().spacing(4));
         header.addChild(new StringWidget(this.title, this.font), LayoutSettings::alignHorizontallyCenter);
 
-        LinearLayout tabs = LinearLayout.horizontal().spacing(4);
-        for (Tab tab : Tab.values()) {
-            EffectButton button = new EffectButton(
-                    0, 0, 96, 20, Component.literal(tab.label), pressed -> this.selectTab(tab)
-            );
-            this.tabButtons.put(tab, button);
-            tabs.addChild(button);
+        // Two rows of three buttons: a single row of six overflows the
+        // minimum scaled width (320px) and cuts off the rightmost tabs.
+        Tab[][] rows = {
+                {Tab.GENERAL, Tab.QUALITY, Tab.PERFORMANCE},
+                {Tab.WATER_GLASS, Tab.PHYSICS_SHADOWS, Tab.ADVANCED}
+        };
+        for (Tab[] row : rows) {
+            LinearLayout tabs = LinearLayout.horizontal().spacing(4);
+            for (Tab tab : row) {
+                EffectButton button = new EffectButton(
+                        0, 0, 100, 20, Component.literal(tab.label), pressed -> this.selectTab(tab)
+                );
+                this.tabButtons.put(tab, button);
+                tabs.addChild(button);
+            }
+            header.addChild(tabs, LayoutSettings::alignHorizontallyCenter);
         }
-        header.addChild(tabs, LayoutSettings::alignHorizontallyCenter);
         this.updateTabButtons();
     }
 
@@ -219,8 +227,8 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         GENERAL("General"),
         QUALITY("Quality"),
         PERFORMANCE("Performance"),
-        WATER_GLASS("Water and Glass"),
-        PHYSICS_SHADOWS("Physics and Shadows"),
+        WATER_GLASS("Water & Glass"),
+        PHYSICS_SHADOWS("Shadows"),
         ADVANCED("Advanced");
 
         private final String label;

@@ -103,6 +103,29 @@ function Probe-Exists($class){
   } catch { W ("MISS " + $class + "  ->  " + $_) }
 }
 
+# Bytecode call-site scan: signatures cannot show WHERE a method is invoked,
+# but mixin redirects depend on the call site, so this is defined up front.
+function Probe-Bytecode($title, $class, $needle) {
+  W ""
+  W ("===== " + $title + " : " + $class + "  needle=" + $needle + " =====")
+  try {
+    $bc = & $javap -c -p -cp $cp $class 2>&1
+    $current = '(top-level)'
+    $hits = 0
+    foreach ($line in $bc) {
+      if ($line -match '^  \S.*\(.*\)' -or $line -match '^  static \{\};') {
+        $current = $line.Trim()
+      }
+      if ($line -match [regex]::Escape($needle)) {
+        W ("  [" + $current + "]")
+        W ("    " + $line.Trim())
+        $hits++
+      }
+    }
+    if ($hits -eq 0) { W "  (no hits)" }
+  } catch { W ("javap error: " + $_) }
+}
+
 # --- 1. particle budget hooks ---
 W ""
 W "===== 1. PARTICLE BUDGET (ParticleLimitMixin) ====="
@@ -142,6 +165,7 @@ Probe-Exists 'net.minecraft.client.renderer.entity.EntityRenderer'
 Probe-Exists 'net.minecraft.client.renderer.culling.Frustum'
 Probe-Exists 'net.minecraft.world.phys.AABB'
 Probe-Exists 'net.minecraft.world.entity.Leashable'
+Probe "Leashable methods" 'net.minecraft.world.entity.Leashable' 'isLeashed|getLeashData|mayBeLeashed'
 Probe "EntityRenderer.shouldRender" 'net.minecraft.client.renderer.entity.EntityRenderer' 'shouldRender|render\('
 Probe "Entity culling members" 'net.minecraft.world.entity.Entity' 'getBoundingBox|getVehicle|getPassengers|getX\(|getY\(|getZ\(|crosshair'
 Probe "AABB" 'net.minecraft.world.phys.AABB' 'hasNaN|minX|maxX|public'
@@ -195,6 +219,13 @@ foreach($f in $fapi){
 }
 if(-not $fapi){ W "no fabric-api jars found in modules-2 cache" }
 
+W ""
+W "===== 6b. CLIENT COMMAND API (EffectModClient /effect status) ====="
+Probe-Exists 'net.fabricmc.fabric.api.client.command.v2.ClientCommands'
+Probe "ClientCommands" 'net.fabricmc.fabric.api.client.command.v2.ClientCommands' 'literal|static'
+Probe "ClientCommandRegistrationCallback" 'net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback' 'EVENT|register'
+Probe "FabricClientCommandSource" 'net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource' 'sendFeedback|sendError|getPlayer|public'
+
 # --- 7. entrypoint / config sanity ---
 W ""
 W "===== 7. ENTRYPOINTS & CONFIG CLASSES ====="
@@ -213,31 +244,12 @@ W "NOTE: dev.effect.* classes only exist after 'gradlew.bat build' or in the"
 W "loom dev-compile output. A MISS here means compile first, not a bad mixin."
 
 # --- 8. BYTECODE: real call sites (javap -c) ---
-# Signatures alone cannot show WHERE a method is invoked; mixin redirects
-# depend on the call site, so scan bytecode for the needles that matter.
-function Probe-Bytecode($title, $class, $needle) {
-  W ""
-  W ("===== " + $title + " : " + $class + "  needle=" + $needle + " =====")
-  try {
-    $bc = & $javap -c -p -cp $cp $class 2>&1
-    $current = '(top-level)'
-    $hits = 0
-    foreach ($line in $bc) {
-      if ($line -match '^  \S.*\(.*\)' -or $line -match '^  static \{\};') {
-        $current = $line.Trim()
-      }
-      if ($line -match [regex]::Escape($needle)) {
-        W ("  [" + $current + "]")
-        W ("    " + $line.Trim())
-        $hits++
-      }
-    }
-    if ($hits -eq 0) { W "  (no hits)" }
-  } catch { W ("javap error: " + $_) }
-}
+# Probe-Bytecode is defined near the top of this script; the scans below
+# verify the call sites that our mixins depend on.
 W ""
 W "===== 8. BYTECODE SCAN (javap -c, real call sites) ====="
 Probe-Bytecode "frame-limit call sites" 'net.minecraft.client.Minecraft' 'getFramerateLimit:'
+Probe-Bytecode "shouldRender callers" 'net.minecraft.client.renderer.entity.EntityRenderDispatcher' 'Method shouldRender:'
 Probe-Bytecode "openScreenButton call sites" 'net.minecraft.client.gui.screens.options.OptionsScreen' 'Method openScreenButton:'
 Probe-Bytecode "video key literal" 'net.minecraft.client.gui.screens.options.OptionsScreen' 'String options.video'
 Probe-Bytecode "VideoSettingsScreen construction" 'net.minecraft.client.gui.screens.options.OptionsScreen' 'VideoSettingsScreen.'
