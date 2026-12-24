@@ -47,6 +47,18 @@ function Probe($title,$class,$pattern){
   } catch { W ("javap error: " + $_) }
 }
 
+# Full private signatures are needed for mixins that access fields or coordinates.
+# Keep this separate from Probe so the original public-API output stays readable.
+function ProbeFull($title,$class){
+  W ""
+  W ("===== " + $title + " : " + $class + " (private) =====")
+  if(-not $class){ W "(no class name)"; return }
+  try {
+    $r = & $javap -private -cp $cp $class 2>&1
+    $r | ForEach-Object { W ([string]$_) }
+  } catch { W ("javap error: " + $_) }
+}
+
 # discovery: find exact FQCN of the commands registrar by trying candidates
 W ""
 W "===== discovery: commands registrar ====="
@@ -169,6 +181,17 @@ W ""
 W "===== discovery: startup / loading classes ====="
 Probe "MinecraftRun"     "net.minecraft.client.Minecraft"                    "run\(|<init>|constructWidget|createContext|reloadResourceManager|setScreen"
 Probe "RasterMain"       "net.minecraft.client.main.Main"                    "main\("
+
+# --- FULL INTERNALS FOR VERTICAL CHUNK CULLING AND PARTICLE LIMIT ---
+# These probes intentionally include private fields. The public-only probes above
+# are not enough to implement a safe 26.2 mixin.
+ProbeFull "LevelRenderer full"       'net.minecraft.client.renderer.LevelRenderer'
+ProbeFull "RenderSection full"       'net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection'
+ProbeFull "SectionPos full"          'net.minecraft.core.SectionPos'
+ProbeFull "ClientLevel full"         'net.minecraft.client.multiplayer.ClientLevel'
+ProbeFull "ParticleEngine full"      'net.minecraft.client.particle.ParticleEngine'
+ProbeFull "ParticleGroup full"       'net.minecraft.client.particle.ParticleGroup'
+ProbeFull "Particle full"            'net.minecraft.client.particle.Particle'
 
 $sb.ToString() | Out-File -FilePath $out -Encoding utf8
 W ""
