@@ -319,6 +319,24 @@ Probe "clean F3 config field" 'dev.effect.EffectConfig' 'cleanF3'
 Probe-Exists 'net.minecraft.client.gui.components.EditBox'
 Probe "settings search box" 'dev.effect.client.EffectConfigScreen' 'applySearch'
 
+W ""
+W "===== 12. BATCH-2 WAVE-4 (fast language, Ksyxis join, FastQuit) ====="
+Probe-Exists 'net.minecraft.client.gui.screens.options.LanguageSelectScreen'
+Probe "fast language redirect" 'dev.effect.mixin.client.LanguageSelectScreenMixin' 'reloadResourcePackss'
+Probe "fast language config field" 'dev.effect.EffectConfig' 'fastLanguageSwitch'
+Probe-Bytecode "world load delay call" 'net.minecraft.client.Minecraft' 'doWorldLoad:'
+Probe "fake delay constant hook" 'dev.effect.mixin.client.MinecraftJoinMixin' 'LevelLoadTracker'
+Probe-Exists 'net.minecraft.server.network.config.PrepareSpawnTask'
+Probe "join area radius hook" 'dev.effect.mixin.client.PrepareSpawnTaskPreparingMixin' 'lambda$tick$0'
+Probe "join keep-alive hook" 'dev.effect.mixin.client.PrepareSpawnTaskReadyMixin' 'keepAlive'
+Probe "fast world join config field" 'dev.effect.EffectConfig' 'fastWorldJoin'
+Probe-Bytecode "disconnect wait loop" 'net.minecraft.client.Minecraft' 'isShutdown:'
+Probe "fast quit redirect" 'dev.effect.mixin.client.MinecraftDisconnectMixin' 'isShutdown'
+Probe "background save registry" 'dev.effect.client.BackgroundSaves' 'register'
+Probe "fast quit config field" 'dev.effect.EffectConfig' 'fastQuit'
+Probe-Exists 'net.minecraft.client.gui.screens.worldselection.WorldOpenFlows'
+Probe "world open wait hook" 'dev.effect.mixin.client.WorldOpenFlowsMixin' 'openWorld'
+
 $sb.ToString() | Out-File -FilePath $out -Encoding utf8
 W ""
 W ("SAVED TO: " + $out)

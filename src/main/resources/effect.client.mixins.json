@@ -22,7 +22,13 @@
     "ScreenMixin",
     "FogRendererMixin",
     "DebugScreenEntryListMixin",
-    "SoundManagerMixin"
+    "SoundManagerMixin",
+    "LanguageSelectScreenMixin",
+    "MinecraftDisconnectMixin",
+    "WorldOpenFlowsMixin",
+    "MinecraftJoinMixin",
+    "PrepareSpawnTaskPreparingMixin",
+    "PrepareSpawnTaskReadyMixin"
   ],
   "injectors": {
     "defaultRequire": 1

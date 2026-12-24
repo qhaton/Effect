@@ -157,6 +157,11 @@ public class EffectConfigScreen extends VideoSettingsScreen {
                 value -> this.cfg.verticalSectionLimit = value.intValue()
         );
         this.addInfo("Sections outside the band are skipped at draw time; visibility lists stay intact.");
+        this.addToggle(
+                "Fast world join (no fake delay, no 7x7 wait)",
+                () -> this.cfg.fastWorldJoin,
+                value -> this.cfg.fastWorldJoin = value
+        );
     }
 
     private void addWaterGlassOptions() {
@@ -220,6 +225,16 @@ public class EffectConfigScreen extends VideoSettingsScreen {
                 "Only C418 music",
                 () -> this.cfg.onlyC418Music,
                 value -> this.cfg.onlyC418Music = value
+        );
+        this.addToggle(
+                "Fast language switch",
+                () -> this.cfg.fastLanguageSwitch,
+                value -> this.cfg.fastLanguageSwitch = value
+        );
+        this.addToggle(
+                "Background save on quit (FastQuit)",
+                () -> this.cfg.fastQuit,
+                value -> this.cfg.fastQuit = value
         );
         this.addInfo("Vanilla client telemetry and telemetry event logs are disabled by Effect.");
     }

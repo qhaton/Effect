@@ -60,6 +60,15 @@ public final class EffectConfig {
     /** Replace the pristine default F3 profile with a minimal entry set. */
     public boolean cleanF3 = true;
 
+    /** Apply language changes without a full resource-pack reload. */
+    public boolean fastLanguageSwitch = true;
+
+    /** Skip the fake world-creation delay and the 7x7 join-area wait (Ksyxis). */
+    public boolean fastWorldJoin = true;
+
+    /** Save single-player worlds in the background when returning to the menu (FastQuit). */
+    public boolean fastQuit = true;
+
     /** Bake a reduced water tint alpha so water renders transparent. */
     public boolean transparentWater = true;
 
@@ -120,6 +129,15 @@ public final class EffectConfig {
                     }
                     if (obj.has("cleanF3")) {
                         cfg.cleanF3 = obj.get("cleanF3").getAsBoolean();
+                    }
+                    if (obj.has("fastLanguageSwitch")) {
+                        cfg.fastLanguageSwitch = obj.get("fastLanguageSwitch").getAsBoolean();
+                    }
+                    if (obj.has("fastWorldJoin")) {
+                        cfg.fastWorldJoin = obj.get("fastWorldJoin").getAsBoolean();
+                    }
+                    if (obj.has("fastQuit")) {
+                        cfg.fastQuit = obj.get("fastQuit").getAsBoolean();
                     }
                     if (obj.has("transparentWater")) {
                         cfg.transparentWater = obj.get("transparentWater").getAsBoolean();
