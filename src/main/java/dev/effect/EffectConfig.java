@@ -69,6 +69,15 @@ public final class EffectConfig {
     /** Save single-player worlds in the background when returning to the menu (FastQuit). */
     public boolean fastQuit = true;
 
+    /**
+     * LambDynamicLights-style lighting: dropped/held light-emitting blocks
+     * light nearby blocks (range 7.75, throttled section rebuilds).
+     */
+    public boolean dynamicLights = true;
+
+    /** Tint clouds with an orange->pink->violet sunset gradient at dawn/dusk. */
+    public boolean gradientClouds = true;
+
     /** Bake a reduced water tint alpha so water renders transparent. */
     public boolean transparentWater = true;
 
@@ -138,6 +147,12 @@ public final class EffectConfig {
                     }
                     if (obj.has("fastQuit")) {
                         cfg.fastQuit = obj.get("fastQuit").getAsBoolean();
+                    }
+                    if (obj.has("dynamicLights")) {
+                        cfg.dynamicLights = obj.get("dynamicLights").getAsBoolean();
+                    }
+                    if (obj.has("gradientClouds")) {
+                        cfg.gradientClouds = obj.get("gradientClouds").getAsBoolean();
                     }
                     if (obj.has("transparentWater")) {
                         cfg.transparentWater = obj.get("transparentWater").getAsBoolean();

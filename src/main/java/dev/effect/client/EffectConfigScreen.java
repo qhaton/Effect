@@ -125,6 +125,16 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         this.addOption(this.options.maxAnisotropyBit());
         this.addOption(this.options.textureFiltering());
         this.addOption(this.options.cutoutLeaves());
+        this.addToggle(
+                "Dynamic lights (held/dropped)",
+                () -> this.cfg.dynamicLights,
+                value -> this.cfg.dynamicLights = value
+        );
+        this.addToggle(
+                "Gradient clouds (sunset tint)",
+                () -> this.cfg.gradientClouds,
+                value -> this.cfg.gradientClouds = value
+        );
     }
 
     private void addPerformanceOptions() {

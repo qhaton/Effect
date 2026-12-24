@@ -337,6 +337,19 @@ Probe "fast quit config field" 'dev.effect.EffectConfig' 'fastQuit'
 Probe-Exists 'net.minecraft.client.gui.screens.worldselection.WorldOpenFlows'
 Probe "world open wait hook" 'dev.effect.mixin.client.WorldOpenFlowsMixin' 'openWorld'
 
+W ""
+W "===== 13. BATCH-2 WAVE-5 (dynamic lights) ====="
+Probe-Bytecode "light coords call sites" 'net.minecraft.client.renderer.LevelRenderer' 'getLightCoords:'
+Probe "dynamic light mixin hook" 'dev.effect.mixin.client.LevelRendererMixin' 'effect$dynamicLight'
+Probe "dynamic light engine" 'dev.effect.client.DynamicLights' 'blockLightAt'
+Probe "dynamic lights config field" 'dev.effect.EffectConfig' 'dynamicLights'
+Probe "light tick registration" 'dev.effect.client.EffectModClient' 'ClientTickEvents'
+Probe "block light emission API" 'net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase' 'getLightEmission'
+Probe-Exists 'net.minecraft.world.level.block.ItemBlock'
+Probe-Bytecode "cloud color call site" 'net.minecraft.client.renderer.LevelRenderer' 'addCloudsPass:'
+Probe "gradient cloud hook" 'dev.effect.mixin.client.LevelRendererMixin' 'effect$gradientCloudColor'
+Probe "gradient clouds config field" 'dev.effect.EffectConfig' 'gradientClouds'
+
 $sb.ToString() | Out-File -FilePath $out -Encoding utf8
 W ""
 W ("SAVED TO: " + $out)
