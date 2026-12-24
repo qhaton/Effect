@@ -1,115 +1,113 @@
-# Effect — Maximum FPS for Minecraft 26.2 (Fabric)
+# Effect — FPS и интерфейс для Minecraft 26.2 (Fabric)
 
-Перформанс-мод для **Minecraft 26.2 (Java Edition, Fabric)**. Цель — максимальный FPS
-за счёт оптимизации рендера сущностей, освещения, логики сущностей и физики.
+Effect — клиентский мод для **Minecraft 26.2 / Java 25**. Текущий этап направлен на
+безопасное снижение нагрузки на Intel UHD и слабые CPU: лимит частиц, необязательный
+куллинг сущностей по дистанции от камеры, лимит FPS интерфейсных экранов, тёмный
+объединённый экран настроек и отключение ванильной клиентской телеметрии.
 
-> 26.2 — реальная версия (второй «дроп» 2026 года). С 26.1 игра поставляется
-> **необфусцированной**, поэтому сборка использует **Mojang mappings**,
-> зависимости через `implementation`, плагин `net.fabricmc.fabric-loom` и **JDK 25**.
+> **Статус рабочей копии:** изменения ещё не собраны и не запускались в этой
+> песочнице. В ней нет Java и target-jar Minecraft 26.2. Не считайте непроверенные
+> миксины протестированными; используйте сборку и диагностику на вашем Windows-JDK 25.
 
-## Требования
+## Что было убрано из опасных черновиков
 
-- **JDK 25** (Minecraft 26.x требует Java 25+).
-- Интернет для первой сборки (Loom подтянет Minecraft, Fabric Loader, Fabric API).
-- Gradle — используйте вложенный wrapper (`./gradlew`). Если `gradle-wrapper.jar`
-  отсутствует, выполните `gradle wrapper --gradle-version 8.13` или импортируйте
-  проект в IDE (IntelliJ сгенерирует wrapper сама).
+Следующие старые hooks удалены из кода и из mixin-конфигов:
 
-## Сборка и запуск
+- отмена `Entity.tick()` на сервере по расстоянию — могла останавливать физику,
+  pathfinding, спавн и другие авторитетные действия;
+- пропуск `LevelLightEngine.runLightUpdates()` — мог оставлять свет непоследовательным;
+- уменьшение `ClientChunkCache.updateViewRadius()` — могло выгружать нужные чанки;
+- удаление элементов из `visibleSections` / `nearbyVisibleSections` — могло ломать
+  постобработку и сортировку transparent-секций;
+- модуль ускоренной перезагрузки языка/resource pack — работа остановлена по вашему
+  решению.
 
-```bash
-./gradlew build          # собрать mod.jar в build/libs/
-./gradlew runClient      # запустить клиент с модом для проверки
-./gradlew genSources     # подтянуть декомпилированный исходник игры (для навигации)
+Старые ключи из `config/effect.json` игнорируются. Это сделано намеренно: включённый
+в старом конфиге небезопасный переключатель не сможет активировать удалённый код.
+
+## Сборка и запуск на Windows
+
+Требуется **JDK 25**. В вашем профиле это, например,
+`C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot`.
+
+Из корня проекта:
+
+```text
+gradlew.bat build
 ```
 
-Установите `build/libs/effect-1.3.0.jar` в `mods/` своего профиля 26.2.
+Ожидаемый artifact после успешной сборки: `build\libs\effect-1.3.0.jar`.
+Для проверки в dev-клиенте можно выполнить `gradlew.bat runClient`.
+
+### Диагностика target-jar
+
+Запустите из корня проекта именно этот файл, а не inline PowerShell-команды:
+
+```text
+powershell -ExecutionPolicy Bypass -File tools\diagnose.ps1
+```
+
+Скрипт проверяет через `javap` именно те API, от которых зависят текущие hooks:
+particle budget, телеметрия, interface FPS cap, entity culling, экран настроек и
+команда `/effect`. Он печатает сигнатуры и сохраняет `effect-diagnose.txt` рядом с
+проектом. Пришлите его вывод, если после сборки появится mixin/sig mismatch или краш.
+
+## Экран настроек
+
+**Options → Video Settings** открывает один экран Effect с вкладками:
+
+- **General** — vanilla FPS/VSync/GUI scale/gamma и дополнительный cap для меню;
+- **Quality** — vanilla render/simulation distance, AO, облака, mipmaps,
+  anisotropy, transparency и другие graphics options;
+- **Performance** — необязательный куллинг сущностей по дистанции и глобальный
+  бюджет client particles;
+- **Water and Glass** — пока только vanilla transparency-related options;
+  кастомный water/glass rendering ещё не реализован;
+- **Physics and Shadows** — vanilla entity shadows/particles; авторитетные
+  entity ticking, collisions и pathfinding намеренно не изменяются;
+- **Advanced** — blur, chunk fade и информация о отключённой телеметрии.
+
+Виджеты используют vanilla `OptionInstance` напрямую, поэтому стандартные
+графические опции сохраняют своё поведение. Кнопка **Vanilla graphics** возвращает
+к штатному `VideoSettingsScreen`.
+
+У числовых параметров есть slider для перетаскивания и отдельное текстовое поле.
+Текстовое поле не ограничено диапазоном slider: можно ввести значение вне его.
+Некорректные, частичные, `NaN` и infinite значения не применяются и подсвечиваются
+красным; parsing выполняется с защитой от исключений. Для entity distance
+invalid/negative значения отключают необязательный куллинг; для particle limit
+отрицательное значение означает unlimited; для menu FPS cap `0` отключает
+дополнительный cap.
 
 ## Конфигурация
 
-Мод совместим с ModMenu и другими модами Fabric, но ModMenu для сборки и работы
-Effect не нужен. Настройки задаются вручную: файл `config/effect.json` создаётся
-автоматически при первом запуске.
-Все оптимизации **выключены по умолчанию** — первая проверка ведёт себя как ванильная.
-Включайте по одной и замеряйте FPS.
+Файл: `config/effect.json`.
 
-### Свой экран настроек
+| Ключ | Значение |
+|------|----------|
+| `enableEntityRenderCulling` | необязательный client-only куллинг, может давать visual pop-in |
+| `entityRenderCullDistance` | дистанция от камеры; invalid/negative отключают необязательный куллинг |
+| `enableParticleLimit` | включает глобальный budget активных + queued client particles |
+| `maxParticles` | budget; отрицательное значение — unlimited |
+| `interfaceFpsLimit` | дополнительный cap только когда открыт menu; `0` — off |
 
-Открой **Options → Video Settings**: вместо штатного экрана откроется экран Effect
-с кнопками ВКЛ/ВЫКЛ и переключением числовых значений. «Done» сохраняет изменения
-в `config/effect.json` и закрывает экран. Кнопка **«Штатная графика»** возвращает
-к ванильным настройкам. Если установлен Sodium, его экран не заменяется.
-ModMenu и другие GUI-библиотеки для этого не нужны. Лимит частиц пока показан
-как «скоро» — его оптимизация ещё не реализована.
+Команда `/effect status` показывает только актуальные настройки. Мод не содержит
+собственного HTTP/WebSocket-кода и не отправляет telemetry. Ванильный
+`ClientTelemetryManager` получает `TelemetryEventSender.DISABLED`, а открытие
+локальных telemetry event logs перенаправлено на пустой результат.
 
-| Ключ | Что делает | Статус |
-|------|------------|--------|
-| `enableEntityTickCulling` + `entityTickCullRadius` | Сервер/сим не тикает сущностей дальше `radius` блоков от любого игрока | ✅ реализовано (opt-in) |
-| `enableEntityRenderCulling` + `entityRenderCullDistance` | Клиент не рендерит сущностей дальше `distance` блоков от камеры | ✅ реализовано (opt-in) |
-| `enableSquareChunkRender` + `squareChunkRadius` | **Квадратная область загрузки чанков вокруг игрока** вместо круга — меньше «столбиков» по диагоналям | ✅ реализовано (opt-in) |
-| `enableVerticalChunkCull` + `verticalChunkCullSections` | Вертикальное отсечение секций чанков — не отправляет в отрисовку секции далеко выше/ниже игрока | ✅ реализовано (opt-in) |
-| `enableFastLighting` + `lightUpdateInterval` | Троттлинг светового движка — пересчёт света раз в N вызовов | ✅ реализовано (opt-in) |
-| `enableFastLanguageReload` | Повторный выбор того же языка не вызывает полный reload (без фриза) | ✅ реализовано (opt-in) |
-| `enableParticleLimit` + `maxParticles` | Ограничение числа живых частиц на клиенте | 🔜 следующая итерация |
+## JVM и проблемы вне мода
 
-Команда для быстрой проверки активных переключателей (в игре):
+- [JVM arguments для G1GC, ZGC и Shenandoah](docs/JVM.md) — флаги подобраны по
+  официальной документации JDK 25; runtime-проверку на вашем JDK выполняет отдельный
+  скрипт. Не смешивайте collectors и не копируйте server-only тюнинг вслепую.
+- [Проблемы, которые нельзя безопасно исправить внутри client-мода](docs/LIMITATIONS.md)
+  — драйверы Intel UHD, dedicated server TPS, chunk/light симуляция, конфликты с
+  shader-модами и telemetry других модов/лаунчера.
 
-```
-/effect status
-```
+## Что ещё не сделано
 
-## Важные детали Minecraft 26.2 (проверено на реальном jar)
-
-С 26.1 игра поставляется **необфусцированной**, поэтому используются **Mojang-имена**,
-а не Yarn. Также в 26.x **полностью переписан рендер сущностей**:
-
-| Что | Старое (Yarn, ≤1.21) | Реальность 26.2 (Mojang) |
-|-----|----------------------|---------------------------|
-| Сущность | `net.minecraft.entity.Entity` | `net.minecraft.world.entity.Entity` |
-| Тик | `Entity.tick()` | `Entity.tick()` (без изменений) |
-| Мир | `getEntityWorld()` | `Entity.level()` → `net.minecraft.world.level.Level` |
-| Серверный мир | `ServerWorld.getPlayers()` | `ServerLevel.players()` → `List<ServerPlayer>` |
-| Рендер сущности | `EntityRenderer.render(...)` | **нет!** Теперь `shouldRender(T, Frustum, x, y, z)` и `submit(state, PoseStack, ...)` |
-| Клиент | `MinecraftClient.getInstance().player` | `Minecraft.getInstance().player` (`LocalPlayer`) |
-| Команды | `CommandManager.literal` | `net.minecraft.commands.Commands.literal(...)` |
-| Текст | `Text.literal` | `net.minecraft.network.chat.Component.literal(...)` |
-
-Поэтому рендер-куллинг сделан через `shouldRender(...)` → возврат `false` —
-это самая дешёвая точка: состояние рендера и геометрия даже не строятся.
-
-## Безопасность миксинов
-
-Все миксины помечены `require = 0`, а конфиги миксинов используют
-`injectors.defaultRequire: 0`. Это значит: если имя целевого метода изменится в
-новой версии, миксин **не падает с крашем**, а просто пропускается (предупреждение
-в консоли). Сборка всегда проходит.
-
-## Структура
-
-```
-src/main/java/dev/effect/
-  EffectMod.java               # main entrypoint, команда /effect status
-  EffectConfig.java            # загрузка config/effect.json (Gson)
-  client/EffectModClient.java  # client entrypoint
-  client/EffectConfigScreen.java            # собственный in-game экран настроек
-  mixin/EntityTickCullMixin.java            # логика/физика сущностей (server)
-  mixin/client/EntityRenderCullMixin.java   # рендер сущностей (shouldRender)
-  mixin/client/EffectOptionsScreenMixin.java # Options → Video Settings → экран Effect
-  mixin/client/SquareChunkRenderMixin.java  # квадратная загрузка чанков вокруг игрока
-  mixin/client/VerticalChunkCullMixin.java  # вертикальное отсечение секций чанков
-  mixin/client/LightThrottleMixin.java      # троттлинг светового движка
-  mixin/client/FastLanguageReloadMixin.java # быстрая смена языка
-```
-
-## План (постепенно)
-
-1. ✅ Каркас под 26.2 + конфиг + тик-куллинг + рендер-куллинг сущностей.
-2. ✅ Квадратная загрузка чанков вокруг игрока (запрос пользователя).
-3. ✅ Троттлинг освещения.
-4. ✅ Быстрая смена языка (без полного reload).
-5. ✅ Вертикальное отсечение секций чанков.
-6. ✅ Собственный in-game экран графики Effect (без ModMenu).
-7. 🔜 Лимит частиц (жёсткий лимит + приоритетные типы).
-8. 🔜 Быстрый запуск игры.
-9. 🔜 Физика: скип коллизий неподвижных сущностей, батчинг движения.
-10. 🔜 HUD с FPS/графом и авто-тюнингом переключателей.
+Кастомные water/glass шейдеры и connected panes, batching/transparency sorting,
+оптимизация теней, server-safe physics/pathfinding, allocation/GC аудит и финальные
+code reviews. Ресурсы/стилизация через resource pack не требуется и не
+используется. Интеграция с ModMenu удалена.

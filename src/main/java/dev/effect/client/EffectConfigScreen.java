@@ -3,157 +3,230 @@ package dev.effect.client;
 import dev.effect.EffectConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.layouts.LayoutSettings;
+import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
- * Effect's own in-game graphics/performance screen.
- *
- * <p>This intentionally uses only vanilla 26.2 Screen and Button APIs. It does
- * not require ModMenu, Cloth Config, Sodium, or any other GUI library. The
- * screen is opened by the Options -> Video Settings button through a small
- * OptionsScreen mixin; the vanilla screen remains available from the bottom
- * button for players who want the original options.
+ * One combined graphics/performance screen. Vanilla OptionInstance widgets are
+ * used directly, so vanilla graphics options retain their normal behavior.
  */
-public class EffectConfigScreen extends Screen {
+public class EffectConfigScreen extends VideoSettingsScreen {
+    private final EffectConfig cfg = EffectConfig.get();
+    private final Map<Tab, EffectButton> tabButtons = new EnumMap<>(Tab.class);
+    private Tab currentTab = Tab.GENERAL;
 
-	private final Screen parent;
-	private final EffectConfig cfg = EffectConfig.get();
+    public EffectConfigScreen(Screen parent) {
+        super(parent, Minecraft.getInstance(), Minecraft.getInstance().options);
+        this.layout.setHeaderHeight(64);
+    }
 
-	public EffectConfigScreen(Screen parent) {
-		super(Component.literal("Effect — графика и FPS"));
-		this.parent = parent;
-	}
+    @Override
+    protected void addTitle() {
+        LinearLayout header = this.layout.addToHeader(LinearLayout.vertical().spacing(4));
+        header.addChild(new StringWidget(this.title, this.font), LayoutSettings::alignHorizontallyCenter);
 
-	@Override
-	protected void init() {
-		super.init();
+        LinearLayout tabs = LinearLayout.horizontal().spacing(4);
+        for (Tab tab : Tab.values()) {
+            EffectButton button = new EffectButton(
+                    0, 0, 96, 20, Component.literal(tab.label), pressed -> this.selectTab(tab)
+            );
+            this.tabButtons.put(tab, button);
+            tabs.addChild(button);
+        }
+        header.addChild(tabs, LayoutSettings::alignHorizontallyCenter);
+        this.updateTabButtons();
+    }
 
-		int gap = 6;
-		int columnWidth = Math.min(180, Math.max(120, (this.width - 24 - gap) / 2));
-		int leftX = (this.width - (columnWidth * 2 + gap)) / 2;
-		int rightX = leftX + columnWidth + gap;
-		int y = 38;
-		int rowHeight = 24;
+    @Override
+    protected void addContents() {
+        EffectOptionsList effectList = new EffectOptionsList(this.minecraft, this.width, this);
+        this.list = this.layout.addToContents(effectList);
+        this.addOptions();
+    }
 
-		// Left column: on/off switches.
-		addRenderableWidget(toggle(leftX, y, columnWidth, "Рендер сущностей",
-				cfg.enableEntityRenderCulling, v -> cfg.enableEntityRenderCulling = v));
-		y += rowHeight;
-		addRenderableWidget(toggle(leftX, y, columnWidth, "Тик сущностей",
-				cfg.enableEntityTickCulling, v -> cfg.enableEntityTickCulling = v));
-		y += rowHeight;
-		addRenderableWidget(toggle(leftX, y, columnWidth, "Квадрат чанков",
-				cfg.enableSquareChunkRender, v -> cfg.enableSquareChunkRender = v));
-		y += rowHeight;
-		addRenderableWidget(toggle(leftX, y, columnWidth, "Вертикальный кулл",
-				cfg.enableVerticalChunkCull, v -> cfg.enableVerticalChunkCull = v));
-		y += rowHeight;
-		addRenderableWidget(toggle(leftX, y, columnWidth, "Ускоренный свет",
-				cfg.enableFastLighting, v -> cfg.enableFastLighting = v));
-		y += rowHeight;
-		addRenderableWidget(toggle(leftX, y, columnWidth, "Быстрый язык",
-				cfg.enableFastLanguageReload, v -> cfg.enableFastLanguageReload = v));
-		y += rowHeight;
+    @Override
+    protected void addFooter() {
+        LinearLayout footer = LinearLayout.horizontal().spacing(8);
+        footer.addChild(new EffectButton(0, 0, 150, 20, CommonComponents.GUI_DONE, pressed -> this.onClose()));
+        footer.addChild(new EffectButton(0, 0, 150, 20, Component.literal("Vanilla graphics"), pressed -> {
+            this.cfg.save();
+            this.minecraft.gui.setScreen(new VideoSettingsScreen(this.lastScreen, this.minecraft, this.options));
+        }));
+        this.layout.addToFooter(footer);
+    }
 
-		// Particle limiting is still a configuration placeholder. Keep it visible
-		// so the screen honestly shows what is and is not implemented yet.
-		Button particleButton = Button.builder(Component.literal("Лимит частиц: скоро"), button -> {
-		}).pos(leftX, y).size(columnWidth, 20).build();
-		particleButton.active = false;
-		addRenderableWidget(particleButton);
+    @Override
+    protected void addOptions() {
+        this.list.addHeader(Component.literal(this.currentTab.label));
+        switch (this.currentTab) {
+            case GENERAL -> this.addGeneralOptions();
+            case QUALITY -> this.addQualityOptions();
+            case PERFORMANCE -> this.addPerformanceOptions();
+            case WATER_GLASS -> this.addWaterGlassOptions();
+            case PHYSICS_SHADOWS -> this.addPhysicsShadowOptions();
+            case ADVANCED -> this.addAdvancedOptions();
+        }
+    }
 
-		// Right column: numeric values, cycled by clicking.
-		y = 38;
-		addRenderableWidget(intCycle(rightX, y, columnWidth, "Дальность сущн.",
-				new int[]{48, 64, 96, 128, 192}, (int) cfg.entityRenderCullDistance,
-				v -> cfg.entityRenderCullDistance = v));
-		y += rowHeight;
-		addRenderableWidget(intCycle(rightX, y, columnWidth, "Радиус тика",
-				new int[]{64, 96, 128, 192, 256}, cfg.entityTickCullRadius,
-				v -> cfg.entityTickCullRadius = v));
-		y += rowHeight;
-		addRenderableWidget(intCycle(rightX, y, columnWidth, "Радиус квадрата",
-				new int[]{4, 6, 8, 12, 16}, cfg.squareChunkRadius,
-				v -> cfg.squareChunkRadius = v));
-		y += rowHeight;
-		addRenderableWidget(intCycle(rightX, y, columnWidth, "Вертикаль",
-				new int[]{2, 4, 6, 8, 12}, cfg.verticalChunkCullSections,
-				v -> cfg.verticalChunkCullSections = v));
-		y += rowHeight;
-		addRenderableWidget(intCycle(rightX, y, columnWidth, "Интервал света",
-				new int[]{1, 2, 3, 4}, cfg.lightUpdateInterval,
-				v -> cfg.lightUpdateInterval = v));
+    private void addGeneralOptions() {
+        this.list.addBig(this.options.framerateLimit());
+        this.list.addSmall(this.options.enableVsync(), this.options.inactivityFpsLimit());
+        this.list.addSmall(this.options.guiScale(), this.options.gamma());
+        this.addNumeric(
+                "Interface FPS cap (0=off)", this.cfg.interfaceFpsLimit, 30, 144, true,
+                value -> this.cfg.interfaceFpsLimit = (int) value
+        );
+        this.addInfo("The additional cap applies while a menu screen is open.");
+    }
 
-		// Bottom row: save/close and a safe route back to vanilla graphics.
-		int bottomWidth = Math.min(150, Math.max(100, (this.width - 24 - gap) / 2));
-		int bottomX = (this.width - (bottomWidth * 2 + gap)) / 2;
-		int bottomY = this.height - 28;
-		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> this.onClose())
-				.pos(bottomX, bottomY).size(bottomWidth, 20).build());
-		addRenderableWidget(Button.builder(Component.literal("Штатная графика"), button -> {
-			cfg.save();
-			Minecraft minecraft = this.minecraft;
-			minecraft.gui.setScreen(new VideoSettingsScreen(this.parent, minecraft, minecraft.options));
-		}).pos(bottomX + bottomWidth + gap, bottomY).size(bottomWidth, 20).build());
-	}
+    private void addQualityOptions() {
+        this.list.addBig(this.options.graphicsPreset());
+        this.list.addSmall(this.options.renderDistance(), this.options.simulationDistance());
+        this.list.addSmall(this.options.ambientOcclusion(), this.options.cloudStatus());
+        this.list.addSmall(this.options.cloudRange(), this.options.weatherRadius());
+        this.list.addSmall(this.options.entityShadows(), this.options.entityDistanceScaling());
+        this.list.addSmall(this.options.menuBackgroundBlurriness(), this.options.improvedTransparency());
+        this.list.addSmall(this.options.mipmapLevels(), this.options.maxAnisotropyBit());
+        this.list.addBig(this.options.textureFiltering());
+        this.list.addBig(this.options.cutoutLeaves());
+    }
 
-	@Override
-	public void onClose() {
-		cfg.save();
-		if (this.minecraft != null) {
-			this.minecraft.gui.setScreen(this.parent);
-		}
-	}
+    private void addPerformanceOptions() {
+        this.addToggle(
+                "Entity draw-distance culling (visual pop-in)",
+                () -> this.cfg.enableEntityRenderCulling,
+                value -> this.cfg.enableEntityRenderCulling = value
+        );
+        this.addNumeric(
+                "Entity cull distance", this.cfg.entityRenderCullDistance, 16, 256, false,
+                value -> this.cfg.entityRenderCullDistance = value
+        );
+        this.addToggle(
+                "Global particle limit",
+                () -> this.cfg.enableParticleLimit,
+                value -> this.cfg.enableParticleLimit = value
+        );
+        this.addNumeric(
+                "Maximum particles (-1=unlimited)", this.cfg.maxParticles, 100, 8000, true,
+                value -> this.cfg.maxParticles = (int) value
+        );
+        this.addInfo("Particle budgeting is client-only and includes queued particles.");
+    }
 
-	@Override
-	public void extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
-		super.extractRenderState(ctx, mouseX, mouseY, delta);
-		ctx.centeredText(this.font, this.title, this.width / 2, 9, 0xFFFFFFFF);
-		ctx.centeredText(this.font, Component.literal("Done — сохранить и закрыть"),
-				this.width / 2, 23, 0xFFAAAAAA);
-	}
+    private void addWaterGlassOptions() {
+        this.addInfo("Custom water/glass rendering is not enabled in this stage.");
+        this.list.addBig(this.options.improvedTransparency());
+        this.list.addSmall(this.options.cloudStatus(), this.options.cutoutLeaves());
+        this.list.addSmall(this.options.entityShadows(), this.options.weatherRadius());
+    }
 
-	private Button toggle(int x, int y, int width, String label, boolean initial, Consumer<Boolean> setter) {
-		final boolean[] state = {initial};
-		return Button.builder(toggleText(label, initial), button -> {
-			state[0] = !state[0];
-			setter.accept(state[0]);
-			button.setMessage(toggleText(label, state[0]));
-		}).pos(x, y).size(width, 20).build();
-	}
+    private void addPhysicsShadowOptions() {
+        this.list.addBig(this.options.entityShadows());
+        this.list.addSmall(this.options.entityDistanceScaling(), this.options.simulationDistance());
+        this.list.addBig(this.options.particles());
+        this.addInfo("Authoritative entity ticking, collisions and pathfinding are unchanged.");
+    }
 
-	private static Component toggleText(String label, boolean value) {
-		return Component.literal(label + ": " + (value ? "§aВКЛ" : "§cВЫКЛ"));
-	}
+    private void addAdvancedOptions() {
+        this.list.addSmall(this.options.menuBackgroundBlurriness(), this.options.chunkSectionFadeInTime());
+        this.list.addSmall(this.options.prioritizeChunkUpdates(), this.options.biomeBlendRadius());
+        this.list.addSmall(this.options.vignette(), this.options.attackIndicator());
+        this.addInfo("Vanilla client telemetry and telemetry event logs are disabled by Effect.");
+    }
 
-	private Button intCycle(int x, int y, int width, String label, int[] values, int current,
-			Consumer<Integer> setter) {
-		final int[] state = {current};
-		return Button.builder(cycleText(label, current), button -> {
-			int next = values[0];
-			for (int i = 0; i < values.length; i++) {
-				if (values[i] == state[0]) {
-					next = values[(i + 1) % values.length];
-					break;
-				}
-				if (values[i] > state[0]) {
-					next = values[i];
-					break;
-				}
-			}
-			state[0] = next;
-			setter.accept(next);
-			button.setMessage(cycleText(label, next));
-		}).pos(x, y).size(width, 20).build();
-	}
+    private void addToggle(String label, BooleanSupplier getter, Consumer<Boolean> setter) {
+        EffectButton button = new EffectButton(
+                0, 0, 310, 20, toggleText(label, getter.getAsBoolean()), pressed -> {
+            boolean next = !getter.getAsBoolean();
+            setter.accept(next);
+            pressed.setMessage(toggleText(label, next));
+        }
+        );
+        this.list.addBig(button);
+    }
 
-	private static Component cycleText(String label, int value) {
-		return Component.literal(label + ": §e" + value);
-	}
+    private void addNumeric(
+            String label, double initialValue, double dragMin, double dragMax,
+            boolean integer, Consumer<Double> setter
+    ) {
+        EffectNumericSetting setting = new EffectNumericSetting(
+                this.font, label, initialValue, dragMin, dragMax, integer, setter
+        );
+        this.list.addSmall(setting.slider(), setting.editor());
+    }
+
+    private void addInfo(String text) {
+        this.list.addBig(new StringWidget(310, 20, Component.literal(text), this.font));
+    }
+
+    private void selectTab(Tab tab) {
+        if (tab == this.currentTab) {
+            return;
+        }
+        if (this.list instanceof EffectOptionsList effectList) {
+            effectList.applyUnsavedChanges();
+            effectList.clearForTab();
+        }
+        this.currentTab = tab;
+        this.addOptions();
+        this.updateTabButtons();
+    }
+
+    private void updateTabButtons() {
+        for (Map.Entry<Tab, EffectButton> entry : this.tabButtons.entrySet()) {
+            Tab tab = entry.getKey();
+            entry.getValue().setMessage(Component.literal((tab == this.currentTab ? "■ " : "") + tab.label));
+        }
+    }
+
+    private static Component toggleText(String label, boolean value) {
+        return Component.literal(label + ": " + (value ? "ON" : "OFF"));
+    }
+
+    @Override
+    public void onClose() {
+        this.cfg.save();
+        super.onClose();
+    }
+
+    @Override
+    public void removed() {
+        this.cfg.save();
+        super.removed();
+    }
+
+    @Override
+    public void extractTransparentBackground(GuiGraphicsExtractor graphics) {
+        graphics.fillGradient(0, 0, this.width, this.height, 0xE0101722, 0xF0080D16);
+    }
+
+    @Override
+    public void extractMenuBackground(GuiGraphicsExtractor graphics) {
+        graphics.fill(0, 0, this.width, this.height, 0xF0101722);
+    }
+
+    private enum Tab {
+        GENERAL("General"),
+        QUALITY("Quality"),
+        PERFORMANCE("Performance"),
+        WATER_GLASS("Water and Glass"),
+        PHYSICS_SHADOWS("Physics and Shadows"),
+        ADVANCED("Advanced");
+
+        private final String label;
+
+        Tab(String label) {
+            this.label = label;
+        }
+    }
 }

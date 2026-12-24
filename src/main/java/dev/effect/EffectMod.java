@@ -11,39 +11,28 @@ import org.slf4j.LoggerFactory;
 
 public class EffectMod implements ModInitializer {
 
-	public static final String MOD_ID = "effect";
-	public static final Logger LOGGER = LoggerFactory.getLogger("Effect");
+    public static final String MOD_ID = "effect";
+    public static final Logger LOGGER = LoggerFactory.getLogger("Effect");
 
-	@Override
-	public void onInitialize() {
-		EffectConfig cfg = EffectConfig.get();
-		LOGGER.info("[Effect] initialized (Minecraft 26.2). Toggles -> entityTickCulling={}, entityRenderCulling={}, particleLimit={}",
-				cfg.enableEntityTickCulling, cfg.enableEntityRenderCulling, cfg.enableParticleLimit);
+    @Override
+    public void onInitialize() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> registerCommands(dispatcher));
+    }
 
-		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> registerCommands(dispatcher));
-	}
-
-	private void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
-		dispatcher.register(Commands.literal("effect")
-				.then(Commands.literal("status").executes(ctx -> {
-					EffectConfig cfg = EffectConfig.get();
-					ctx.getSource().sendSuccess(() -> Component.literal(
-							"[Effect] tickCull=" + cfg.enableEntityTickCulling +
-							" (r=" + cfg.entityTickCullRadius + "), " +
-							"entityRenderCull=" + cfg.enableEntityRenderCulling +
-							" (dist=" + cfg.entityRenderCullDistance + "), " +
-							"squareChunks=" + cfg.enableSquareChunkRender +
-							" (r=" + cfg.squareChunkRadius + "), " +
-							"verticalCull=" + cfg.enableVerticalChunkCull +
-							" (sections=" + cfg.verticalChunkCullSections + "), " +
-							"fastLighting=" + cfg.enableFastLighting +
-							" (interval=" + cfg.lightUpdateInterval + "), " +
-							"fastLanguage=" + cfg.enableFastLanguageReload + ", " +
-							"particleLimit=" + cfg.enableParticleLimit +
-							" (max=" + cfg.maxParticles + ")"
-					), false);
-					return 1;
-				}))
-		);
-	}
+    private void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("effect")
+                .then(Commands.literal("status").executes(ctx -> {
+                    EffectConfig cfg = EffectConfig.get();
+                    ctx.getSource().sendSuccess(() -> Component.literal(
+                            "[Effect] entityRenderCull=" + cfg.enableEntityRenderCulling
+                                    + " (distance=" + cfg.entityRenderCullDistance + "), "
+                                    + "particleLimit=" + cfg.enableParticleLimit
+                                    + " (max=" + cfg.maxParticles + "), "
+                                    + "interfaceFpsLimit=" + cfg.effectiveInterfaceFpsLimit()
+                                    + ", telemetry=disabled"
+                    ), false);
+                    return 1;
+                }))
+        );
+    }
 }
