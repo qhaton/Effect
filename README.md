@@ -61,16 +61,18 @@ particle budget, телеметрия, interface FPS cap, entity culling, экр
   anisotropy, transparency и другие graphics options;
 - **Performance** — необязательный куллинг сущностей по дистанции и глобальный
   бюджет client particles;
-- **Water & Glass** — пока только vanilla transparency-related options;
-  кастомный water/glass rendering ещё не реализован;
+- **Water & Glass** — переключатели прозрачной воды и connected glass (скрытие
+  общих граней между одинаковыми transparent-блоками), плюс vanilla
+  transparency-related options;
 - **Shadows** — vanilla entity shadows, entity distance и density частиц;
   авторитетные entity ticking, collisions и pathfinding намеренно не
   изменяются;
 - **Advanced** — blur, chunk fade и информация о отключённой телеметрии.
 
-Виджеты используют vanilla `OptionInstance` напрямую, поэтому стандартные
-графические опции сохраняют своё поведение. Кнопка **Vanilla graphics** возвращает
-к штатному `VideoSettingsScreen`.
+Все vanilla-опции на вкладках отображаются кастомными виджетами Effect:
+boolean → toggle, integer → slider + числовое поле, enum → cycle-кнопка.
+Значения всегда выводятся округлёнными целыми числами (никаких `53.5649648605489`).
+Кнопка **Vanilla graphics** возвращает к штатному `VideoSettingsScreen`.
 
 У числовых параметров есть slider для перетаскивания и отдельное текстовое поле.
 Текстовое поле не ограничено диапазоном slider: можно ввести значение вне его.

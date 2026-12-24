@@ -14,10 +14,10 @@ public final class EffectButton extends Button {
     @Override
     protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         int background = !this.active
-                ? 0xFF252A33
-                : this.isHoveredOrFocused() ? 0xFF354457 : 0xFF202935;
+                ? 0xFF242429
+                : this.isHoveredOrFocused() ? 0xFF2E2E36 : 0xFF1D1D22;
         graphics.fill(this.getX(), this.getY(), this.getRight(), this.getBottom(), background);
-        graphics.outline(this.getX(), this.getY(), this.getWidth(), this.getHeight(), 0xFF536579);
+        graphics.outline(this.getX(), this.getY(), this.getWidth(), this.getHeight(), 0xFF4E4E58);
         this.extractDefaultLabel(graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
     }
 }

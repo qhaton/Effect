@@ -239,6 +239,10 @@ Probe-Exists 'dev.effect.mixin.client.MinecraftTelemetryMixin'
 Probe-Exists 'dev.effect.mixin.client.InterfaceFpsLimitMixin'
 Probe-Exists 'dev.effect.mixin.client.EntityRenderCullMixin'
 Probe-Exists 'dev.effect.mixin.client.EffectOptionsScreenMixin'
+Probe-Exists 'dev.effect.mixin.client.FluidRendererMixin'
+Probe-Exists 'dev.effect.mixin.client.BlockBehaviourMixin'
+Probe-Exists 'dev.effect.client.EffectModMenu'
+Probe-Exists 'com.terraformersmc.modmenu.api.ModMenuApi'
 W ""
 W "NOTE: dev.effect.* classes only exist after 'gradlew.bat build' or in the"
 W "loom dev-compile output. A MISS here means compile first, not a bad mixin."
@@ -253,6 +257,10 @@ Probe-Bytecode "shouldRender callers" 'net.minecraft.client.renderer.entity.Enti
 Probe-Bytecode "openScreenButton call sites" 'net.minecraft.client.gui.screens.options.OptionsScreen' 'Method openScreenButton:'
 Probe-Bytecode "video key literal" 'net.minecraft.client.gui.screens.options.OptionsScreen' 'String options.video'
 Probe-Bytecode "VideoSettingsScreen construction" 'net.minecraft.client.gui.screens.options.OptionsScreen' 'VideoSettingsScreen.'
+Probe-Bytecode "fluid tesselate entry" 'net.minecraft.client.renderer.block.FluidRenderer' 'tesselate:'
+Probe-Bytecode "water tint call (transparent water)" 'net.minecraft.client.renderer.block.FluidRenderer' 'colorInWorld:'
+Probe-Bytecode "skipRendering hook (connected glass)" 'net.minecraft.world.level.block.state.BlockBehaviour' 'skipRendering:'
+Probe-Bytecode "shouldRenderFace caller" 'net.minecraft.world.level.block.Block' 'shouldRenderFace:'
 
 $sb.ToString() | Out-File -FilePath $out -Encoding utf8
 W ""

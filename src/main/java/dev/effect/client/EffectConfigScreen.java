@@ -2,6 +2,7 @@ package dev.effect.client;
 
 import dev.effect.EffectConfig;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.OptionInstance;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.layouts.LayoutSettings;
@@ -12,13 +13,16 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
- * One combined graphics/performance screen. Vanilla OptionInstance widgets are
- * used directly, so vanilla graphics options retain their normal behavior.
+ * One combined graphics/performance screen. Vanilla {@link OptionInstance}
+ * values keep their vanilla behavior, but each option is wrapped in Effect's
+ * own widgets: toggles, sliders with paired numeric fields and cycle buttons,
+ * so no vanilla blue-gray buttons appear in the list.
  */
 public class EffectConfigScreen extends VideoSettingsScreen {
     private final EffectConfig cfg = EffectConfig.get();
@@ -87,9 +91,11 @@ public class EffectConfigScreen extends VideoSettingsScreen {
     }
 
     private void addGeneralOptions() {
-        this.list.addBig(this.options.framerateLimit());
-        this.list.addSmall(this.options.enableVsync(), this.options.inactivityFpsLimit());
-        this.list.addSmall(this.options.guiScale(), this.options.gamma());
+        this.addOption(this.options.framerateLimit());
+        this.addOption(this.options.enableVsync());
+        this.addOption(this.options.inactivityFpsLimit());
+        this.addOption(this.options.guiScale());
+        this.addOption(this.options.gamma());
         this.addNumeric(
                 "Interface FPS cap (0=off)", this.cfg.interfaceFpsLimit, 30, 144, true,
                 value -> this.cfg.interfaceFpsLimit = value.intValue()
@@ -98,15 +104,21 @@ public class EffectConfigScreen extends VideoSettingsScreen {
     }
 
     private void addQualityOptions() {
-        this.list.addBig(this.options.graphicsPreset());
-        this.list.addSmall(this.options.renderDistance(), this.options.simulationDistance());
-        this.list.addSmall(this.options.ambientOcclusion(), this.options.cloudStatus());
-        this.list.addSmall(this.options.cloudRange(), this.options.weatherRadius());
-        this.list.addSmall(this.options.entityShadows(), this.options.entityDistanceScaling());
-        this.list.addSmall(this.options.menuBackgroundBlurriness(), this.options.improvedTransparency());
-        this.list.addSmall(this.options.mipmapLevels(), this.options.maxAnisotropyBit());
-        this.list.addBig(this.options.textureFiltering());
-        this.list.addBig(this.options.cutoutLeaves());
+        this.addOption(this.options.graphicsPreset());
+        this.addOption(this.options.renderDistance());
+        this.addOption(this.options.simulationDistance());
+        this.addOption(this.options.ambientOcclusion());
+        this.addOption(this.options.cloudStatus());
+        this.addOption(this.options.cloudRange());
+        this.addOption(this.options.weatherRadius());
+        this.addOption(this.options.entityShadows());
+        this.addEntityDistanceOption();
+        this.addOption(this.options.menuBackgroundBlurriness());
+        this.addOption(this.options.improvedTransparency());
+        this.addOption(this.options.mipmapLevels());
+        this.addOption(this.options.maxAnisotropyBit());
+        this.addOption(this.options.textureFiltering());
+        this.addOption(this.options.cutoutLeaves());
     }
 
     private void addPerformanceOptions() {
@@ -116,8 +128,8 @@ public class EffectConfigScreen extends VideoSettingsScreen {
                 value -> this.cfg.enableEntityRenderCulling = value
         );
         this.addNumeric(
-                "Entity cull distance", this.cfg.entityRenderCullDistance, 16, 256, false,
-                value -> this.cfg.entityRenderCullDistance = value
+                "Entity cull distance", this.cfg.entityRenderCullDistance, 16, 256, true,
+                value -> this.cfg.entityRenderCullDistance = value.intValue()
         );
         this.addToggle(
                 "Global particle limit",
@@ -132,24 +144,126 @@ public class EffectConfigScreen extends VideoSettingsScreen {
     }
 
     private void addWaterGlassOptions() {
-        this.addInfo("Custom water/glass rendering is not enabled in this stage.");
-        this.list.addBig(this.options.improvedTransparency());
-        this.list.addSmall(this.options.cloudStatus(), this.options.cutoutLeaves());
-        this.list.addSmall(this.options.entityShadows(), this.options.weatherRadius());
+        this.addToggle(
+                "Transparent water",
+                () -> this.cfg.transparentWater,
+                value -> this.cfg.transparentWater = value
+        );
+        this.addToggle(
+                "Connected glass (hide shared faces)",
+                () -> this.cfg.connectedGlass,
+                value -> this.cfg.connectedGlass = value
+        );
+        this.addInfo("Water alpha is baked into chunk meshes; animated waves need a shader pack.");
+        this.addOption(this.options.improvedTransparency());
+        this.addOption(this.options.cloudStatus());
+        this.addOption(this.options.cutoutLeaves());
+        this.addOption(this.options.entityShadows());
+        this.addOption(this.options.weatherRadius());
     }
 
     private void addPhysicsShadowOptions() {
-        this.list.addBig(this.options.entityShadows());
-        this.list.addSmall(this.options.entityDistanceScaling(), this.options.simulationDistance());
-        this.list.addBig(this.options.particles());
+        this.addOption(this.options.entityShadows());
+        this.addEntityDistanceOption();
+        this.addOption(this.options.simulationDistance());
+        this.addOption(this.options.particles());
         this.addInfo("Authoritative entity ticking, collisions and pathfinding are unchanged.");
     }
 
     private void addAdvancedOptions() {
-        this.list.addSmall(this.options.menuBackgroundBlurriness(), this.options.chunkSectionFadeInTime());
-        this.list.addSmall(this.options.prioritizeChunkUpdates(), this.options.biomeBlendRadius());
-        this.list.addSmall(this.options.vignette(), this.options.attackIndicator());
+        this.addOption(this.options.menuBackgroundBlurriness());
+        this.addNumeric(
+                "Chunk fade-in time", this.options.chunkSectionFadeInTime().get(), 0.0, 2.0, false,
+                value -> this.options.chunkSectionFadeInTime().set(value)
+        );
+        this.addOption(this.options.prioritizeChunkUpdates());
+        this.addOption(this.options.biomeBlendRadius());
+        this.addOption(this.options.vignette());
+        this.addOption(this.options.attackIndicator());
         this.addInfo("Vanilla client telemetry and telemetry event logs are disabled by Effect.");
+    }
+
+    /**
+     * Adds any vanilla option as Effect widgets: booleans become toggles,
+     * integers become slider+field pairs, unit doubles (gamma, chat opacity)
+     * become decimal sliders, and enumerations become cycle buttons. Unknown
+     * value shapes fall back to the vanilla widget so nothing can break.
+     */
+    private void addOption(OptionInstance<?> option) {
+        Object value = option.get();
+        if (value instanceof Boolean) {
+            @SuppressWarnings("unchecked")
+            OptionInstance<Boolean> bool = (OptionInstance<Boolean>) option;
+            this.addToggle(option.toString(), bool::get, bool::set);
+            return;
+        }
+        if (value instanceof Integer) {
+            Object values = option.values();
+            if (values instanceof OptionInstance.IntRange range) {
+                this.addIntegerOption(option, range.minInclusive(), range.maxInclusive());
+            } else if (values instanceof OptionInstance.ClampingLazyMaxIntRange range) {
+                this.addIntegerOption(option, range.minInclusive(), range.maxInclusive());
+            } else {
+                this.list.addBig(option.createButton(this.options, 0, 0, 310));
+            }
+            return;
+        }
+        if (value instanceof Double && option.values() instanceof OptionInstance.UnitDouble) {
+            @SuppressWarnings("unchecked")
+            OptionInstance<Double> doubles = (OptionInstance<Double>) option;
+            this.addNumeric(option.toString(), doubles.get(), 0.0, 1.0, false, doubles::set);
+            return;
+        }
+        List<?> cycle = cycleValues(option.values());
+        if (!cycle.isEmpty() && cycle.contains(value)) {
+            this.list.addBig(new EffectButton(
+                    0, 0, 310, 20,
+                    Component.literal(option.toString() + ": " + value),
+                    pressed -> {
+                        int index = cycle.indexOf(option.get());
+                        Object next = cycle.get((index + 1) % cycle.size());
+                        setOptionValue(option, next);
+                        pressed.setMessage(Component.literal(option.toString() + ": " + option.get()));
+                    }
+            ));
+            return;
+        }
+        this.list.addBig(option.createButton(this.options, 0, 0, 310));
+    }
+
+    private void addIntegerOption(OptionInstance<?> option, int min, int max) {
+        @SuppressWarnings("unchecked")
+        OptionInstance<Integer> ints = (OptionInstance<Integer>) option;
+        this.addNumeric(option.toString(), ints.get(), min, max, true, value -> ints.set((int) Math.rint(value)));
+    }
+
+    /** Entity distance is an IntRange mapped to doubles (0.5-5.0); edit it directly. */
+    private void addEntityDistanceOption() {
+        this.addNumeric(
+                "Entity distance", this.options.entityDistanceScaling().get(), 0.5, 5.0, false,
+                value -> this.options.entityDistanceScaling().set(value)
+        );
+    }
+
+    private static List<?> cycleValues(Object values) {
+        if (values instanceof OptionInstance.Enum<?> enumerated) {
+            return enumerated.values();
+        }
+        if (values instanceof OptionInstance.LazyEnum<?> lazy) {
+            return lazy.values().get();
+        }
+        if (values instanceof OptionInstance.AltEnum<?> alt) {
+            return alt.values();
+        }
+        if (values instanceof OptionInstance.SliderableEnum<?> sliderable) {
+            return sliderable.values();
+        }
+        return List.of();
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void setOptionValue(OptionInstance<?> option, Object value) {
+        ((OptionInstance) option).set(value);
     }
 
     private void addToggle(String label, BooleanSupplier getter, Consumer<Boolean> setter) {
@@ -215,12 +329,14 @@ public class EffectConfigScreen extends VideoSettingsScreen {
 
     @Override
     public void extractTransparentBackground(GuiGraphicsExtractor graphics) {
-        graphics.fillGradient(0, 0, this.width, this.height, 0xE0101722, 0xF0080D16);
+        // Low-alpha neutral dim: the menu blur stays clearly visible behind
+        // the screen (a solid dark overlay would hide it) and no blue tint.
+        graphics.fillGradient(0, 0, this.width, this.height, 0x59000000, 0x8C000000);
     }
 
     @Override
     public void extractMenuBackground(GuiGraphicsExtractor graphics) {
-        graphics.fill(0, 0, this.width, this.height, 0xF0101722);
+        graphics.fill(0, 0, this.width, this.height, 0xE0141416);
     }
 
     private enum Tab {

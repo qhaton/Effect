@@ -55,9 +55,17 @@ Effect не должен скрывать эти проблемы небезоп
 
 ## Custom water/glass и transparency
 
-- Custom connected glass, internal-border removal, water refraction/reflection и
-  correct water/glass sorting require verified 26.2 model/render-state/shader APIs.
-  Пока в этом stages используются только vanilla transparency options; не считайте
-  placeholder tab implemented rendering.
+- Прозрачная вода: Effect уменьшает alpha водного tint при запекании fluid mesh
+  (`FluidRenderer.tesselate`). Меняется только baked chunk section — без
+  per-frame анимации и без лишних remeshing; совместимо с async section building.
+  Рефракция/отражения требуют shader pack.
+- Анимированные волны на воде Effect НЕ делает: геометрия жидкости запекается
+  в chunk mesh и перестраивается только при изменении чанков; смещение вершин
+  по времени потребовало бы remeshing каждого чанка каждый кадр (катастрофа
+  для целевых слабых CPU). Для волн используйте shader pack (Iris + шейдеры).
+- Connected glass скрывает только общие грани между одинаковыми
+  transparent-блоками (glass/tinted/stained). Полное CTM-соединение текстур
+  (убирание внешних границ сеткой между блоками) требует custom baked models
+  и resource pack/Continuity — вне объёма Effect.
 - Transparent sorting с water и colored glass нужно проверять в real game, включая
   panes, underwater camera и improved transparency on/off.

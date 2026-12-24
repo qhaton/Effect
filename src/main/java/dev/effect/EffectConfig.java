@@ -24,7 +24,7 @@ public final class EffectConfig {
 
     /** Experimental client-only draw-distance culling. It can cause visual pop-in. */
     public boolean enableEntityRenderCulling = false;
-    public double entityRenderCullDistance = 96.0;
+    public int entityRenderCullDistance = 96;
 
     /** Client-only global particle budget. Negative means unlimited. */
     public boolean enableParticleLimit = false;
@@ -32,6 +32,12 @@ public final class EffectConfig {
 
     /** Additional cap for menu screens. Zero or a negative value disables it. */
     public int interfaceFpsLimit = 0;
+
+    /** Bake a reduced water tint alpha so water renders transparent. */
+    public boolean transparentWater = true;
+
+    /** Hide faces shared by two same transparent blocks (connected glass). */
+    public boolean connectedGlass = true;
 
     private static EffectConfig INSTANCE;
 
@@ -53,7 +59,9 @@ public final class EffectConfig {
                         cfg.enableEntityRenderCulling = obj.get("enableEntityRenderCulling").getAsBoolean();
                     }
                     if (obj.has("entityRenderCullDistance")) {
-                        cfg.entityRenderCullDistance = obj.get("entityRenderCullDistance").getAsDouble();
+                        // Older files stored a double; getAsInt rounds it so no
+                        // fractional distance can leak into the settings screen.
+                        cfg.entityRenderCullDistance = obj.get("entityRenderCullDistance").getAsInt();
                     }
                     if (obj.has("enableParticleLimit")) {
                         cfg.enableParticleLimit = obj.get("enableParticleLimit").getAsBoolean();
@@ -63,6 +71,12 @@ public final class EffectConfig {
                     }
                     if (obj.has("interfaceFpsLimit")) {
                         cfg.interfaceFpsLimit = obj.get("interfaceFpsLimit").getAsInt();
+                    }
+                    if (obj.has("transparentWater")) {
+                        cfg.transparentWater = obj.get("transparentWater").getAsBoolean();
+                    }
+                    if (obj.has("connectedGlass")) {
+                        cfg.connectedGlass = obj.get("connectedGlass").getAsBoolean();
                     }
                     // Unknown keys from older Effect versions are intentionally
                     // ignored. This makes removing unsafe legacy hooks safe for

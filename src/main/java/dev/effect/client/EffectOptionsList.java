@@ -43,13 +43,13 @@ public final class EffectOptionsList extends OptionsList {
 
     @Override
     protected void extractListBackground(GuiGraphicsExtractor graphics) {
-        graphics.fill(this.getX(), this.getY(), this.getRight(), this.getBottom(), 0xE0101722);
+        graphics.fill(this.getX(), this.getY(), this.getRight(), this.getBottom(), 0xE8141417);
     }
 
     @Override
     protected void extractListSeparators(GuiGraphicsExtractor graphics) {
-        graphics.fill(this.getX(), this.getY() - 2, this.getRight(), this.getY(), 0xFF536579);
-        graphics.fill(this.getX(), this.getBottom(), this.getRight(), this.getBottom() + 2, 0xFF536579);
+        graphics.fill(this.getX(), this.getY() - 2, this.getRight(), this.getY(), 0xFF45454E);
+        graphics.fill(this.getX(), this.getBottom(), this.getRight(), this.getBottom() + 2, 0xFF45454E);
     }
 
     @Override
@@ -58,8 +58,8 @@ public final class EffectOptionsList extends OptionsList {
             return;
         }
         int x = this.scrollBarX();
-        graphics.fill(x, this.getY(), x + this.scrollbarWidth(), this.getBottom(), 0xFF151C27);
+        graphics.fill(x, this.getY(), x + this.scrollbarWidth(), this.getBottom(), 0xFF121214);
         int handleY = this.scrollBarY();
-        graphics.fill(x, handleY, x + this.scrollbarWidth(), handleY + this.scrollerHeight(), 0xFF708BA8);
+        graphics.fill(x, handleY, x + this.scrollbarWidth(), handleY + this.scrollerHeight(), 0xFF8E8E98);
     }
 }

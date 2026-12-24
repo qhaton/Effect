@@ -6,7 +6,7 @@ import net.minecraft.network.chat.Component;
 
 /** Numeric text input with filtering for typed and pasted characters. */
 public final class EffectNumericEditBox extends EditBox {
-    public static final int VALID_COLOR = 0xFFE8EDF5;
+    public static final int VALID_COLOR = 0xFFEDEDF2;
     public static final int ERROR_COLOR = 0xFFFF7A7A;
 
     private final boolean decimal;

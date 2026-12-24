@@ -90,6 +90,11 @@ public final class EffectNumericSetting {
         if (!Double.isFinite(value)) {
             return "0";
         }
-        return integer ? Long.toString(Math.round(value)) : Double.toString(value);
+        if (integer) {
+            return Long.toString(Math.round(value));
+        }
+        // Whole doubles print without a fractional tail (no "96.0").
+        double rounded = Math.rint(value);
+        return rounded == value ? Long.toString(Math.round(rounded)) : Double.toString(value);
     }
 }
