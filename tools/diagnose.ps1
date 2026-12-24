@@ -1,0 +1,101 @@
+# Effect mod - Minecraft 26.2 diagnostics
+# Run from the project folder:  powershell -ExecutionPolicy Bypass -File tools\diagnose.ps1
+# Output files are written NEXT TO THIS PROJECT (in the project folder) and
+# printed to the console. Paste their content back.
+
+$ErrorActionPreference = 'Continue'
+$proj = Split-Path -Parent $PSScriptRoot
+$out  = Join-Path $proj 'effect-diagnose.txt'
+$sb   = New-Object System.Text.StringBuilder
+function W($m){ [void]$sb.AppendLine($m) }
+
+W ("Effect diagnostics  " + (Get-Date))
+
+# --- locate tools ---
+$jdk = $null
+foreach($p in @('C:\Program Files\Eclipse Adoptium','C:\Program Files\Microsoft','C:\Program Files\Java')){
+  if(Test-Path $p){ $jdk = (Get-ChildItem $p -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'jdk-?25' } | Select-Object -First 1).FullName; if($jdk){break} }
+}
+if(-not $jdk){ $jdk = $env:JAVA_HOME }
+$javap = Join-Path $jdk 'bin\javap.exe'
+W ("JDK:   " + $jdk)
+W ("javap: " + (Test-Path $javap))
+
+# --- locate jars ---
+$loom = Join-Path $env:USERPROFILE '.gradle\caches\fabric-loom'
+function Find-Jar($name){ (Get-ChildItem $loom -Recurse -Filter $name -ErrorAction SilentlyContinue | Select-Object -First 1).FullName }
+$merged = Find-Jar 'minecraft-merged-deobf-26.2.jar'
+if(-not $merged){ $merged = Find-Jar 'minecraft-merged.jar' }
+$client = Find-Jar 'minecraft-client.jar'
+W ("merged: " + $merged)
+W ("client: " + $client)
+
+# --- build classpath ---
+$mods = Join-Path $env:USERPROFILE '.gradle\caches\modules-2\files-2.1'
+$alljars = (Get-ChildItem $mods -Recurse -Filter *.jar -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }) -join ';'
+$cp = "$merged;$client;$alljars"
+
+# --- probe signatures with javap (no zip APIs needed -> robust) ---
+function Probe($title,$class,$pattern){
+  W ""
+  W ("===== " + $title + " : " + $class + " =====")
+  if(-not $class){ W "(no class name)"; return }
+  try {
+    $r = & $javap -cp $cp $class 2>&1
+    if($pattern){ $r = $r | Select-String -Pattern $pattern }
+    $r | ForEach-Object { W ([string]$_) }
+  } catch { W ("javap error: " + $_) }
+}
+
+# discovery: find exact FQCN of the commands registrar by trying candidates
+W ""
+W "===== discovery: commands registrar ====="
+foreach($c in @('net.minecraft.commands.Commands','net.minecraft.server.commands.Commands','net.minecraft.commands.CommandDispatcher')){
+  $r = & $javap -cp $cp $c 2>&1 | Select-String -Pattern 'literal'
+  if($r){ W ("FOUND " + $c); $r | ForEach-Object { W ([string]$_) } } else { W ("no   " + $c) }
+}
+
+Probe "Entity"            "net.minecraft.world.entity.Entity"                 "void tick|distanceTo|hasPassenger|isPassenger|level\(|getCommandSenderWorld|getX\(|getY\(|getZ\("
+Probe "EntityRenderer"    "net.minecraft.client.renderer.entity.EntityRenderer" "render"
+Probe "Minecraft"         "net.minecraft.client.Minecraft"                    "getInstance|public .*player"
+Probe "LocalPlayer"       "net.minecraft.client.player.LocalPlayer"           "getX|getY|getZ"
+Probe "CommandSourceStack" "net.minecraft.commands.CommandSourceStack"        "sendSuccess|getPlayer|sendFailure"
+Probe "Component"         "net.minecraft.network.chat.Component"              "literal"
+Probe "ServerLevel"       "net.minecraft.server.level.ServerLevel"            "players|ServerPlayer"
+
+# --- class-name discovery using javap only (no ZipFile type needed) ---
+W ""
+W "===== discovery: exact FQCN guesses ====="
+$cands = @(
+ 'net.minecraft.commands.Commands',
+ 'net.minecraft.commands.CommandSourceStack',
+ 'net.minecraft.commands.CommandBuildContext',
+ 'net.minecraft.network.chat.Component',
+ 'net.minecraft.server.level.ServerLevel',
+ 'net.minecraft.world.level.Level',
+ 'net.minecraft.client.player.LocalPlayer',
+ 'net.minecraft.server.level.ServerPlayer',
+ 'net.minecraft.world.entity.player.Player',
+ 'net.minecraft.client.renderer.entity.EntityRenderer'
+)
+foreach($c in $cands){
+  $r = & $javap -cp $cp $c 2>&1 | Select-Object -First 1
+  if(([string]$r) -match 'class |interface |enum '){ W ("OK   " + $c) } else { W ("MISS " + $c + "  ->  " + ([string]$r)) }
+}
+
+# --- Fabric API command classes ---
+W ""
+W "===== Fabric API command classes ====="
+$fapi = Get-ChildItem $mods -Recurse -Filter *.jar -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'fabric-api' }
+foreach($f in $fapi){
+  $jartool = Join-Path $jdk 'bin\jar.exe'
+  if(Test-Path $jartool){
+    $e = & $jartool tf $f.FullName 2>&1 | Where-Object { $_ -match 'command/v2|CommandRegistrationCallback' }
+    if($e){ W ("-- " + $f.Name); $e | ForEach-Object { W ([string]$_) } }
+  }
+}
+
+$sb.ToString() | Out-File -FilePath $out -Encoding utf8
+W ""
+W ("SAVED TO: " + $out)
+Write-Output $sb.ToString()
