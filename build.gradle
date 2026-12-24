@@ -39,7 +39,11 @@ dependencies {
 
 	// ModMenu API for the config-screen entrypoint. Compile-only: the mod is
 	// optional at runtime and Effect loads without it.
-	modCompileOnly "com.terraformersmc:modmenu:20.0.5"
+	// NOTE: fabric-loom creates the `mod*` remap configurations only when
+	// obfuscation is enabled; Minecraft 26.x is unobfuscated (no `mappings`
+	// line), so the plain compileOnly configuration is the correct equivalent
+	// — same reason fabric-loader/fabric-api above use plain `implementation`.
+	compileOnly "com.terraformersmc:modmenu:20.0.5"
 }
 
 processResources {
