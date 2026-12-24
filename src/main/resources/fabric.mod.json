@@ -1,0 +1,37 @@
+{
+	"schemaVersion": 1,
+	"id": "effect",
+	"version": "${version}",
+	"name": "Effect",
+	"description": "Maximum FPS for Minecraft 26.2 (Fabric). Optimizes entity rendering, lighting, entity logic and physics. Iterative: each optimization is toggleable and crash-safe.",
+	"authors": [
+		"you"
+	],
+	"contact": {
+		"homepage": "https://github.com/qhaton/Effect",
+		"sources": "https://github.com/qhaton/Effect"
+	},
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.effect.EffectMod"
+		],
+		"client": [
+			"dev.effect.client.EffectModClient"
+		]
+	},
+	"mixins": [
+		"effect.mixins.json",
+		{
+			"config": "effect.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
