@@ -44,6 +44,25 @@
 /effect status
 ```
 
+## Важные детали Minecraft 26.2 (проверено на реальном jar)
+
+С 26.1 игра поставляется **необфусцированной**, поэтому используются **Mojang-имена**,
+а не Yarn. Также в 26.x **полностью переписан рендер сущностей**:
+
+| Что | Старое (Yarn, ≤1.21) | Реальность 26.2 (Mojang) |
+|-----|----------------------|---------------------------|
+| Сущность | `net.minecraft.entity.Entity` | `net.minecraft.world.entity.Entity` |
+| Тик | `Entity.tick()` | `Entity.tick()` (без изменений) |
+| Мир | `getEntityWorld()` | `Entity.level()` → `net.minecraft.world.level.Level` |
+| Серверный мир | `ServerWorld.getPlayers()` | `ServerLevel.players()` → `List<ServerPlayer>` |
+| Рендер сущности | `EntityRenderer.render(...)` | **нет!** Теперь `shouldRender(T, Frustum, x, y, z)` и `submit(state, PoseStack, ...)` |
+| Клиент | `MinecraftClient.getInstance().player` | `Minecraft.getInstance().player` (`LocalPlayer`) |
+| Команды | `CommandManager.literal` | `net.minecraft.commands.Commands.literal(...)` |
+| Текст | `Text.literal` | `net.minecraft.network.chat.Component.literal(...)` |
+
+Поэтому рендер-куллинг сделан через `shouldRender(...)` → возврат `false` —
+это самая дешёвая точка: состояние рендера и геометрия даже не строятся.
+
 ## Безопасность миксинов
 
 Все миксины помечены `require = 0`, а конфиги миксинов используют

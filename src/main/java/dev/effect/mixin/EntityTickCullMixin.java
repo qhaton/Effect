@@ -1,28 +1,29 @@
 package dev.effect.mixin;
 
 import dev.effect.EffectConfig;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Entity logic / physics optimization.
+ * Entity logic / physics optimization — rebuilt for Minecraft 26.2 (Mojang names).
  *
- * When enabled, entities that are farther than {@code entityTickCullRadius}
- * from EVERY player stop being ticked on the server. This is a real FPS/CPU
- * win on entity-heavy servers and sim-heavy singleplayer, at the cost of
- * distant entities "freezing" (a common trade-off in performance mods).
+ * When {@code enableEntityTickCulling} is on, non-player entities farther than
+ * {@code entityTickCullRadius} from EVERY player stop being ticked on the
+ * server. This is a real CPU/FPS win on entity-heavy servers and sim-heavy
+ * singleplayer, at the cost of distant entities "freezing" (the standard
+ * trade-off in performance mods).
  *
- * Players, ridden entities and entities carrying passengers are never culled
- * to avoid breaking vehicles and the local player.
+ * Players and anything involved in riding (passengers / vehicles) are never
+ * culled, so the local player and transport never break.
  *
- * Crash-safe: {@code require = 0} means that if the target method name ever
- * changes in a future Minecraft version the mixin is simply skipped (with a
- * console warning) instead of crashing the game.
+ * Crash-safe: {@code require = 0} + {@code defaultRequire: 0} in the mixin
+ * config means a method-name drift only logs a warning instead of crashing.
  */
 @Mixin(Entity.class)
 public abstract class EntityTickCullMixin {
@@ -36,17 +37,17 @@ public abstract class EntityTickCullMixin {
 
 		Entity self = (Entity) (Object) this;
 
-		// Never freeze the local player or anything involved in riding.
-		if (self instanceof PlayerEntity) return;
-		if (self.hasPassengers() || self.isRiding()) return;
+		// Never freeze players or anything riding / being ridden.
+		if (self instanceof Player) return;
+		if (self.isPassenger() || self.hasPassenger(e -> true)) return;
 
-		var world = self.getEntityWorld();
-		if (!(world instanceof ServerWorld)) return; // only cull on the server/sim side
+		Level level = self.level();
+		if (!(level instanceof ServerLevel serverLevel)) return; // server/sim side only
 
 		double radiusSq = (double) cfg.entityTickCullRadius * cfg.entityTickCullRadius;
-		for (var player : world.getPlayers()) {
-			if (self.squaredDistanceTo(player) <= radiusSq) {
-				return; // someone is near -> keep ticking
+		for (Player player : serverLevel.players()) {
+			if (self.distanceToSqr(player) <= radiusSq) {
+				return; // a player is near -> keep ticking
 			}
 		}
 

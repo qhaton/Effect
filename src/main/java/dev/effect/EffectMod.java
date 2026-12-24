@@ -3,9 +3,9 @@ package dev.effect;
 import com.mojang.brigadier.CommandDispatcher;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.text.Text;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,11 +23,11 @@ public class EffectMod implements ModInitializer {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> registerCommands(dispatcher));
 	}
 
-	private void registerCommands(CommandDispatcher<ServerCommandSource> dispatcher) {
-		dispatcher.register(CommandManager.literal("effect")
-				.then(CommandManager.literal("status").executes(ctx -> {
+	private void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
+		dispatcher.register(Commands.literal("effect")
+				.then(Commands.literal("status").executes(ctx -> {
 					EffectConfig cfg = EffectConfig.get();
-					ctx.getSource().sendFeedback(() -> Text.literal(
+					ctx.getSource().sendSuccess(() -> Component.literal(
 							"[Effect] entityTickCulling=" + cfg.enableEntityTickCulling +
 							" (radius=" + cfg.entityTickCullRadius + "), " +
 							"entityRenderCulling=" + cfg.enableEntityRenderCulling +
