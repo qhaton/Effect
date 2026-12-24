@@ -349,6 +349,9 @@ Probe-Exists 'net.minecraft.world.level.block.ItemBlock'
 Probe-Bytecode "cloud color call site" 'net.minecraft.client.renderer.LevelRenderer' 'addCloudsPass:'
 Probe "gradient cloud hook" 'dev.effect.mixin.client.LevelRendererMixin' 'effect$gradientCloudColor'
 Probe "gradient clouds config field" 'dev.effect.EffectConfig' 'gradientClouds'
+Probe-Bytecode "sync rebuild call site" 'net.minecraft.client.renderer.LevelRenderer' 'compileSections:'
+Probe "sync rebuild budget hook" 'dev.effect.mixin.client.LevelRendererMixin' 'effect$budgetSyncRebuild'
+Probe "smooth chunk updates field" 'dev.effect.EffectConfig' 'smoothChunkUpdates'
 
 $sb.ToString() | Out-File -FilePath $out -Encoding utf8
 W ""

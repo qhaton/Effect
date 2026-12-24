@@ -7,14 +7,18 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectListIterator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.chunk.RenderRegionCache;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndLightGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Draw-time vertical section limit: sections whose Y range lies entirely
@@ -195,5 +199,57 @@ public class LevelRendererMixin {
             b = (int) (0x8F + (0xE0 - 0x8F) * t);
         }
         return (r << 16) | (g << 8) | b;
+    }
+
+    @Unique
+    private int effect$syncRebuildBudget;
+
+    @Unique
+    private boolean effect$deferredSyncRebuild;
+
+    /**
+     * Smooth chunk updates (batch-2 item 9): with
+     * {@code prioritizeChunkUpdates = NEARBY / PLAYER_AFFECTED} vanilla
+     * rebuilds every matching dirty section synchronously on the main
+     * thread in a single frame — a burst of nearby updates turns into a
+     * visible hitch. The budget lets at most
+     * {@value #EFFECT_SYNC_REBUILDS_PER_FRAME} sync rebuilds through per
+     * frame; the rest keep their dirty flag and are retried on the next
+     * frames, so blocks still update promptly, just spread out. The async
+     * (deferred) path — the default mode — is untouched.
+     */
+    @Unique
+    private static final int EFFECT_SYNC_REBUILDS_PER_FRAME = 2;
+
+    @Inject(method = "compileSections", at = @At("HEAD"))
+    private void effect$resetSyncRebuildBudget(CallbackInfo ci) {
+        effect$syncRebuildBudget = EFFECT_SYNC_REBUILDS_PER_FRAME;
+        effect$deferredSyncRebuild = false;
+    }
+
+    @Redirect(method = "compileSections", at = @At(value = "INVOKE", target =
+            "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;rebuildSectionSync(Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;Lnet/minecraft/client/renderer/chunk/RenderRegionCache;)V"))
+    private void effect$budgetSyncRebuild(
+            SectionRenderDispatcher dispatcher, SectionRenderDispatcher.RenderSection section, RenderRegionCache cache) {
+        if (!EffectConfig.get().smoothChunkUpdates || effect$syncRebuildBudget > 0) {
+            if (EffectConfig.get().smoothChunkUpdates) {
+                effect$syncRebuildBudget--;
+            }
+            dispatcher.rebuildSectionSync(section, cache);
+            return;
+        }
+        // Budget exhausted: skip the rebuild AND the setNotDirty that
+        // follows it, so the section stays dirty and retries next frame.
+        effect$deferredSyncRebuild = true;
+    }
+
+    @Redirect(method = "compileSections", at = @At(value = "INVOKE", target =
+            "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;setNotDirty()V"))
+    private void effect$conditionalNotDirty(SectionRenderDispatcher.RenderSection section) {
+        if (effect$deferredSyncRebuild) {
+            effect$deferredSyncRebuild = false;
+            return;
+        }
+        section.setNotDirty();
     }
 }

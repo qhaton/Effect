@@ -172,6 +172,11 @@ public class EffectConfigScreen extends VideoSettingsScreen {
                 () -> this.cfg.fastWorldJoin,
                 value -> this.cfg.fastWorldJoin = value
         );
+        this.addToggle(
+                "Smooth chunk updates (sync rebuild budget)",
+                () -> this.cfg.smoothChunkUpdates,
+                value -> this.cfg.smoothChunkUpdates = value
+        );
     }
 
     private void addWaterGlassOptions() {

@@ -78,6 +78,13 @@ public final class EffectConfig {
     /** Tint clouds with an orange->pink->violet sunset gradient at dawn/dusk. */
     public boolean gradientClouds = true;
 
+    /**
+     * Cap synchronous (main-thread) section rebuilds to 2 per frame when
+     * prioritizeChunkUpdates is NEARBY/PLAYER_AFFECTED; extras retry next
+     * frame. Spreads chunk-update cost to avoid hitching.
+     */
+    public boolean smoothChunkUpdates = true;
+
     /** Bake a reduced water tint alpha so water renders transparent. */
     public boolean transparentWater = true;
 
@@ -153,6 +160,9 @@ public final class EffectConfig {
                     }
                     if (obj.has("gradientClouds")) {
                         cfg.gradientClouds = obj.get("gradientClouds").getAsBoolean();
+                    }
+                    if (obj.has("smoothChunkUpdates")) {
+                        cfg.smoothChunkUpdates = obj.get("smoothChunkUpdates").getAsBoolean();
                     }
                     if (obj.has("transparentWater")) {
                         cfg.transparentWater = obj.get("transparentWater").getAsBoolean();
