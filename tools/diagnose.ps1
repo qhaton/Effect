@@ -95,6 +95,29 @@ foreach($f in $fapi){
   }
 }
 
+# --- LIGHT ENGINE (for step 2) ---
+W ""
+W "===== discovery: light engine classes ====="
+$lightcands = @(
+ 'net.minecraft.world.level.lighting.LevelLightEngine',
+ 'net.minecraft.world.level.lighting.LightEngine',
+ 'net.minecraft.world.level.lighting.LightEventListener',
+ 'net.minecraft.client.multiplayer.ClientLevel',
+ 'net.minecraft.client.renderer.LevelRenderer',
+ 'net.minecraft.client.renderer.LightTexture',
+ 'net.minecraft.world.level.chunk.LevelChunk',
+ 'net.minecraft.world.level.chunk.LightChunk'
+)
+foreach($c in $lightcands){
+  $r = & $javap -cp $cp $c 2>&1 | Select-Object -First 1
+  if(([string]$r) -match 'class |interface |enum '){ W ("OK   " + $c) } else { W ("MISS " + $c + "  ->  " + ([string]$r)) }
+}
+
+Probe "LevelLightEngine" "net.minecraft.world.level.lighting.LevelLightEngine" "Light|light|checkBlock|updateSection|runLightUpdates|hasLightWork|relightDataLayer|setLightEnabled|queueSectionData|retainData|onBlockEmissionIncrease|procLight"
+Probe "LevelRenderer"    "net.minecraft.client.renderer.LevelRenderer"        "renderLevel|compileSections|updateDirtyChunks|renderChunkLayer|allChanged|setSectionDirty|light"
+Probe "LightTexture"     "net.minecraft.client.renderer.LightTexture"         "turnOnLightLayer|turnOffLightLayer|updateLightTexture|light"
+Probe "ClientLevel"      "net.minecraft.client.multiplayer.ClientLevel"       "getLightEngine|LevelLightEngine|light"
+
 $sb.ToString() | Out-File -FilePath $out -Encoding utf8
 W ""
 W ("SAVED TO: " + $out)
