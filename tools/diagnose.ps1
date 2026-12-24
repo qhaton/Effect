@@ -249,7 +249,7 @@ W "loom dev-compile output. A MISS here means compile first, not a bad mixin."
 W ""
 W "===== 8. BYTECODE SCAN (javap -c, real call sites) ====="
 Probe-Bytecode "frame-limit call sites" 'net.minecraft.client.Minecraft' 'getFramerateLimit:'
-Probe-Bytecode "shouldRender callers" 'net.minecraft.client.renderer.entity.EntityRenderDispatcher' 'Method shouldRender:'
+Probe-Bytecode "shouldRender callers" 'net.minecraft.client.renderer.entity.EntityRenderDispatcher' 'shouldRender:'
 Probe-Bytecode "openScreenButton call sites" 'net.minecraft.client.gui.screens.options.OptionsScreen' 'Method openScreenButton:'
 Probe-Bytecode "video key literal" 'net.minecraft.client.gui.screens.options.OptionsScreen' 'String options.video'
 Probe-Bytecode "VideoSettingsScreen construction" 'net.minecraft.client.gui.screens.options.OptionsScreen' 'VideoSettingsScreen.'
