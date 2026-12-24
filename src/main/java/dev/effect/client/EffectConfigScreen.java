@@ -4,6 +4,7 @@ import dev.effect.EffectConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.layouts.LayoutSettings;
 import net.minecraft.client.gui.layouts.LinearLayout;
@@ -14,6 +15,7 @@ import net.minecraft.network.chat.Component;
 
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -28,10 +30,13 @@ public class EffectConfigScreen extends VideoSettingsScreen {
     private final EffectConfig cfg = EffectConfig.get();
     private final Map<Tab, EffectButton> tabButtons = new EnumMap<>(Tab.class);
     private Tab currentTab = Tab.GENERAL;
+    private EditBox searchBox;
+    private String searchQuery = "";
+    private boolean searchActive = false;
 
     public EffectConfigScreen(Screen parent) {
         super(parent, Minecraft.getInstance(), Minecraft.getInstance().options);
-        this.layout.setHeaderHeight(88);
+        this.layout.setHeaderHeight(110);
     }
 
     @Override
@@ -56,6 +61,12 @@ public class EffectConfigScreen extends VideoSettingsScreen {
             }
             header.addChild(tabs, LayoutSettings::alignHorizontallyCenter);
         }
+
+        this.searchBox = new EditBox(this.font, 0, 0, 200, 18, Component.literal("Search options"));
+        this.searchBox.setHint(Component.literal("Search options..."));
+        this.searchBox.setResponder(this::applySearch);
+        header.addChild(this.searchBox, LayoutSettings::alignHorizontallyCenter);
+
         this.updateTabButtons();
     }
 
@@ -188,6 +199,21 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         );
         this.addOption(this.options.prioritizeChunkUpdates());
         this.addOption(this.options.biomeBlendRadius());
+        this.addToggle(
+                "Smooth biome fog",
+                () -> this.cfg.smoothBiomeFog,
+                value -> this.cfg.smoothBiomeFog = value
+        );
+        this.addToggle(
+                "Blur behind all GUIs",
+                () -> this.cfg.blurAllGuis,
+                value -> this.cfg.blurAllGuis = value
+        );
+        this.addToggle(
+                "Clean F3 overlay",
+                () -> this.cfg.cleanF3,
+                value -> this.cfg.cleanF3 = value
+        );
         this.addOption(this.options.vignette());
         this.addOption(this.options.attackIndicator());
         this.addToggle(
@@ -205,6 +231,9 @@ public class EffectConfigScreen extends VideoSettingsScreen {
      * value shapes fall back to the vanilla widget so nothing can break.
      */
     private void addOption(OptionInstance<?> option) {
+        if (!this.matchesSearch(option.toString())) {
+            return;
+        }
         Object value = option.get();
         if (value instanceof Boolean) {
             @SuppressWarnings("unchecked")
@@ -254,6 +283,9 @@ public class EffectConfigScreen extends VideoSettingsScreen {
 
     /** Entity distance is an IntRange mapped to doubles (0.5-5.0); edit it directly. */
     private void addEntityDistanceOption() {
+        if (!this.matchesSearch("Entity distance")) {
+            return;
+        }
         this.addNumeric(
                 "Entity distance", this.options.entityDistanceScaling().get(), 0.5, 5.0, false,
                 value -> this.options.entityDistanceScaling().set(value)
@@ -282,6 +314,9 @@ public class EffectConfigScreen extends VideoSettingsScreen {
     }
 
     private void addToggle(String label, BooleanSupplier getter, Consumer<Boolean> setter) {
+        if (!this.matchesSearch(label)) {
+            return;
+        }
         EffectButton button = new EffectButton(
                 0, 0, 310, 20, toggleText(label, getter.getAsBoolean()), pressed -> {
             boolean next = !getter.getAsBoolean();
@@ -296,6 +331,9 @@ public class EffectConfigScreen extends VideoSettingsScreen {
             String label, double initialValue, double dragMin, double dragMax,
             boolean integer, Consumer<Double> setter
     ) {
+        if (!this.matchesSearch(label)) {
+            return;
+        }
         EffectNumericSetting setting = new EffectNumericSetting(
                 this.font, label, initialValue, dragMin, dragMax, integer, setter
         );
@@ -303,12 +341,48 @@ public class EffectConfigScreen extends VideoSettingsScreen {
     }
 
     private void addInfo(String text) {
+        if (!this.matchesSearch(text)) {
+            return;
+        }
         this.list.addBig(new StringWidget(310, 20, Component.literal(text), this.font));
+    }
+
+    /** True when the row should be shown: always outside search, else on match. */
+    private boolean matchesSearch(String label) {
+        return !this.searchActive || label.toLowerCase(Locale.ROOT).contains(this.searchQuery);
+    }
+
+    /**
+     * Search box callback: with a query the list becomes a flat result set
+     * across all tabs (no tab headers); clearing it rebuilds the current tab.
+     */
+    private void applySearch(String value) {
+        this.searchQuery = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+        this.searchActive = !this.searchQuery.isEmpty();
+        if (this.list instanceof EffectOptionsList effectList) {
+            effectList.applyUnsavedChanges();
+            effectList.clearForTab();
+        }
+        if (this.searchActive) {
+            Tab saved = this.currentTab;
+            for (Tab tab : Tab.values()) {
+                this.currentTab = tab;
+                this.addOptions();
+            }
+            this.currentTab = saved;
+        } else {
+            this.addOptions();
+        }
+        this.updateTabButtons();
     }
 
     private void selectTab(Tab tab) {
         if (tab == this.currentTab) {
             return;
+        }
+        if (this.searchActive) {
+            // Leaving search mode first: setValue triggers a normal rebuild.
+            this.searchBox.setValue("");
         }
         if (this.list instanceof EffectOptionsList effectList) {
             effectList.applyUnsavedChanges();

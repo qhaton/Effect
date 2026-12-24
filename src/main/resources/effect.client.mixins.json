@@ -19,6 +19,9 @@
     "ModelBlockRendererMixin",
     "ParticleLimitMixin",
     "PauseScreenMixin",
+    "ScreenMixin",
+    "FogRendererMixin",
+    "DebugScreenEntryListMixin",
     "SoundManagerMixin"
   ],
   "injectors": {

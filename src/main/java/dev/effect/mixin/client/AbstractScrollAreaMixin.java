@@ -1,5 +1,6 @@
 package dev.effect.mixin.client;
 
+import dev.effect.client.EffectOptionsList;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractScrollArea;
 import net.minecraft.util.Mth;
@@ -42,6 +43,12 @@ public abstract class AbstractScrollAreaMixin {
     @Redirect(method = "mouseScrolled", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/components/AbstractScrollArea;setScrollAmount(D)V"))
     private void effect$smoothWheelTarget(AbstractScrollArea area, double newAmount) {
+        if (area instanceof EffectOptionsList) {
+            // Effect's own list overrides setScrollAmount with its own easing;
+            // the virtual call must reach it or the wheel would do nothing.
+            area.setScrollAmount(newAmount);
+            return;
+        }
         // Vanilla already computed the desired position; animate to it instead.
         this.effect$targetScroll = Mth.clamp(newAmount, 0.0, (double) this.maxScrollAmount());
         this.effect$hasSmoothTarget = true;

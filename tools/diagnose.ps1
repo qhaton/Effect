@@ -305,6 +305,20 @@ Probe-Bytecode "item submit call site" 'net.minecraft.client.renderer.entity.Ite
 Probe "flat item config field" 'dev.effect.EffectConfig' 'flatItemDrops'
 Probe-Exists 'dev.effect.client.GroundedItemState'
 
+W ""
+W "===== 11. BATCH-2 WAVE-3 (blur all GUIs, smooth fog, clean F3, search) ====="
+Probe-Bytecode "in-game UI background branch" 'net.minecraft.client.gui.screens.Screen' 'extractTransparentBackground:'
+Probe "blur-all-guis redirect" 'dev.effect.mixin.client.ScreenMixin' 'extractBackground'
+Probe "blur all guis config field" 'dev.effect.EffectConfig' 'blurAllGuis'
+Probe-Bytecode "fog base color call" 'net.minecraft.client.renderer.fog.FogRenderer' 'getBaseColor:'
+Probe "smooth fog redirect" 'dev.effect.mixin.client.FogRendererMixin' 'computeFogColor'
+Probe "smooth biome fog config field" 'dev.effect.EffectConfig' 'smoothBiomeFog'
+Probe-Exists 'net.minecraft.client.gui.components.debug.DebugScreenEntryList'
+Probe "clean F3 hook" 'dev.effect.mixin.client.DebugScreenEntryListMixin' 'resetStatuses'
+Probe "clean F3 config field" 'dev.effect.EffectConfig' 'cleanF3'
+Probe-Exists 'net.minecraft.client.gui.components.EditBox'
+Probe "settings search box" 'dev.effect.client.EffectConfigScreen' 'applySearch'
+
 $sb.ToString() | Out-File -FilePath $out -Encoding utf8
 W ""
 W ("SAVED TO: " + $out)

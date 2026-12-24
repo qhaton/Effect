@@ -51,6 +51,15 @@ public final class EffectConfig {
     /** Lay dropped items flat on the ground and tumble them while airborne. */
     public boolean flatItemDrops = true;
 
+    /** Blur the world behind in-game GUIs (inventories, containers, chat). */
+    public boolean blurAllGuis = true;
+
+    /** Ease fog colour changes (biome borders, weather) instead of stepping. */
+    public boolean smoothBiomeFog = true;
+
+    /** Replace the pristine default F3 profile with a minimal entry set. */
+    public boolean cleanF3 = true;
+
     /** Bake a reduced water tint alpha so water renders transparent. */
     public boolean transparentWater = true;
 
@@ -102,6 +111,15 @@ public final class EffectConfig {
                     }
                     if (obj.has("flatItemDrops")) {
                         cfg.flatItemDrops = obj.get("flatItemDrops").getAsBoolean();
+                    }
+                    if (obj.has("blurAllGuis")) {
+                        cfg.blurAllGuis = obj.get("blurAllGuis").getAsBoolean();
+                    }
+                    if (obj.has("smoothBiomeFog")) {
+                        cfg.smoothBiomeFog = obj.get("smoothBiomeFog").getAsBoolean();
+                    }
+                    if (obj.has("cleanF3")) {
+                        cfg.cleanF3 = obj.get("cleanF3").getAsBoolean();
                     }
                     if (obj.has("transparentWater")) {
                         cfg.transparentWater = obj.get("transparentWater").getAsBoolean();
