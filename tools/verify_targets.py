@@ -239,10 +239,13 @@ def main():
             if "(" in span:
                 mm = re.search(r'\b(\w+)\s*\(', span)
                 if mm and mm.group(1) not in ("if", "for", "while", "switch", "catch"):
-                    if has_method_walkable(root, tgt_fqn, tsrc, mm.group(1), None):
+                    # @Shadow must be declared IN the target class itself:
+                    # Mixin does not resolve shadows against superclasses
+                    # ("was not located in the target class" at apply time).
+                    if find_method(tsrc, mm.group(1)):
                         oks += 1
                     else:
-                        fails.append(f"{mx}: @Shadow method '{mm.group(1)}()' not in {tgt_fqn.split('$')[-1]}")
+                        fails.append(f"{mx}: @Shadow method '{mm.group(1)}()' not declared in {tgt_fqn.split('$')[-1]} (superclass members need an accessor)")
                 continue
             fm = re.search(r'\b(\w+)\s*;$', span)
             if fm:
@@ -251,6 +254,15 @@ def main():
                     oks += 1
                 else:
                     fails.append(f"{mx}: @Shadow field '{field}' not in {tgt_fqn.split('$')[-1]}")
+
+        # @Accessor/@Invoker with an explicit member name: the member must be
+        # declared in the target class (accessors target the declaring class).
+        for am in re.finditer(r'@(?:Accessor|Invoker)\(\s*"([^"]+)"\s*\)', ns):
+            name = am.group(1)
+            if re.search(r'\b' + re.escape(name) + r'\s*[;(]', tsrc):
+                oks += 1
+            else:
+                fails.append(f"{mx}: @Accessor/@Invoker '{name}' not declared in {tgt_fqn.split('$')[-1]}")
 
     print(f"verify_targets: OK {oks}, FAIL {len(fails)}")
     for f in fails:

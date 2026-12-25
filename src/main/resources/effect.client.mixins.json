@@ -25,6 +25,7 @@
     "ParticleLimitMixin",
     "PauseScreenMixin",
     "SelectWorldScreenMixin",
+    "ScreenAccessor",
     "ScreenMixin",
     "FogRendererMixin",
     "DebugScreenEntryListMixin",

@@ -378,13 +378,14 @@ function Test-JarMixins($jarPath){
     $zip.Dispose()
     W ("  TitleScreenMixin          : " + [bool]($names -contains 'dev/effect/mixin/client/TitleScreenMixin.class'))
     W ("  GuiGraphicsExtractorMixin : " + [bool]($names -contains 'dev/effect/mixin/client/GuiGraphicsExtractorMixin.class'))
+    W ("  ScreenAccessor            : " + [bool]($names -contains 'dev/effect/mixin/client/ScreenAccessor.class'))
     W ("  HudMixin (must be GONE)   : " + [bool]($names -contains 'dev/effect/mixin/client/HudMixin.class'))
   } catch { W ("  (zip read error: " + $_.Exception.Message + ")") }
 }
 $builtDir = Join-Path $PSScriptRoot "..\build\libs"
 $built = $null
 if(Test-Path $builtDir){
-  $built = Get-ChildItem -Path $builtDir -Filter "effect-*.jar" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  $built = Get-ChildItem -Path $builtDir -Filter "effect-*.jar" -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*-sources*' -and $_.Name -notlike '*-javadoc*' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 }
 if($built){
   W ("built jar : " + $built.FullName)
@@ -443,6 +444,31 @@ if($installed.Count -gt 0){
   }
 } else {
   W "no effect jar found in known mods folders - searched: " + ($roots -join ', ')
+}
+
+W ""
+W "===== 15. OFFICIAL TRUTH: glass registration + title text overloads + Screen members ====="
+if($javap){
+  $blocksDump = @(& $javap -c -p -cp $cp net.minecraft.world.level.block.Blocks 2>&1)
+  foreach($pat in @('GLASS:', 'GLASS_PANE:', 'TINTED_GLASS:')){
+    $m = $blocksDump | Select-String -Pattern ('putfield.*Field ' + $pat) | Select-Object -First 1
+    if($m){
+      $idx = [Math]::Max(0, $m.LineNumber - 2)
+      $lo = [Math]::Max(0, $idx - 8)
+      W ("  --- registration of " + $pat.TrimEnd(':') + " (putfield + 8 preceding lines) ---")
+      foreach($ln in $blocksDump[$lo..$idx]){ W ("    " + $ln.Trim()) }
+    } else {
+      W ("  " + $pat.TrimEnd(':') + " putfield NOT FOUND")
+    }
+  }
+  $titleDump = @(& $javap -c -p -cp $cp net.minecraft.client.gui.screens.TitleScreen 2>&1)
+  W "  --- TitleScreen text/extract/realms bytecode ---"
+  $titleDump | Select-String -Pattern 'Method text:|extractRenderState|realmsNotificationsEnabled|Method init:' | Select-Object -First 16 | ForEach-Object { W ("    " + $_.Line.Trim()) }
+  $screenDump = @(& $javap -p -cp $cp net.minecraft.client.gui.screens.Screen 2>&1)
+  W "  --- Screen declared members (accessor ground truth) ---"
+  $screenDump | Select-String -Pattern 'addRenderableWidget|removeWidget|extractMenuBackground|extractBlurredBackground|extractTransparentBackground' | ForEach-Object { W ("    " + $_.Line.Trim()) }
+} else {
+  W "  javap not available - skipped"
 }
 
 $sb.ToString() | Out-File -FilePath $out -Encoding utf8
