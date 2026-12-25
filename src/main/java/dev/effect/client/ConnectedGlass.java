@@ -144,9 +144,12 @@ public final class ConnectedGlass {
                     u0 + (uRange[0] + lu * (uRange[1] - uRange[0])) * (u1 - u0),
                     v0 + (vRange[0] + lv * (vRange[1] - vRange[0])) * (v1 - v0));
         }
-        debug("CROP " + pathOf(block) + " face=" + face
-                + " edges(u0,u1,v0,v1)=" + cropU0 + "," + cropU1 + "," + cropV0 + "," + cropV1
-                + " at " + pos.getX() + "," + pos.getY() + "," + pos.getZ());
+        // Build the message only while the debug budget is left: this runs per quad.
+        if (debugLines < 32) {
+            debug("CROP " + pathOf(block) + " face=" + face
+                    + " edges(u0,u1,v0,v1)=" + cropU0 + "," + cropU1 + "," + cropV0 + "," + cropV1
+                    + " at " + pos.getX() + "," + pos.getY() + "," + pos.getZ());
+        }
         return true;
     }
 

@@ -98,7 +98,7 @@ public final class OreGlowModels {
             SpriteFinder finder;
             try {
                 atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
-                finder = atlas.spriteFinder();
+                finder = SpriteFinders.forAtlas(atlas);
             } catch (RuntimeException e) {
                 super.emitQuads(emitter, level, pos, state, random, cullTest);
                 return;

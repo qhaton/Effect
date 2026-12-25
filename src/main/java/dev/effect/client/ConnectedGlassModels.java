@@ -73,7 +73,7 @@ public final class ConnectedGlassModels {
             }
             SpriteFinder finder;
             try {
-                finder = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).spriteFinder();
+                finder = SpriteFinders.forAtlas(Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS));
             } catch (RuntimeException e) {
                 super.emitQuads(emitter, level, pos, state, random, cullTest);
                 return;
