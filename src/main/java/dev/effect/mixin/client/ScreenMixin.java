@@ -24,6 +24,9 @@ public abstract class ScreenMixin {
     @Shadow
     public abstract void extractTransparentBackground(GuiGraphicsExtractor graphics);
 
+    @Shadow
+    protected abstract void extractMenuBackground(GuiGraphicsExtractor graphics);
+
     @Redirect(method = "extractBackground", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/screens/Screen;extractTransparentBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
     private void effect$blurInGameUi(Screen self, GuiGraphicsExtractor graphics) {
@@ -31,5 +34,19 @@ public abstract class ScreenMixin {
             this.extractBlurredBackground(graphics);
         }
         this.extractTransparentBackground(graphics);
+    }
+
+    /**
+     * Menu screens (world list, options, ...) draw a dark overlay texture on
+     * top of the blurred panorama. With {@code cleanMenuBackground} the
+     * panorama keeps its blur but loses the dimming; list rows and text keep
+     * their own backgrounds, so readability is unchanged.
+     */
+    @Redirect(method = "extractBackground", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/screens/Screen;extractMenuBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void effect$noMenuDim(Screen self, GuiGraphicsExtractor graphics) {
+        if (!EffectConfig.get().cleanMenuBackground) {
+            this.extractMenuBackground(graphics);
+        }
     }
 }

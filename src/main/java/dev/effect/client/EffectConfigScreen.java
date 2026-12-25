@@ -28,6 +28,7 @@ import java.util.function.Consumer;
  */
 public class EffectConfigScreen extends VideoSettingsScreen {
     private final EffectConfig cfg = EffectConfig.get();
+    private final Screen parentScreen;
     private final Map<Tab, EffectButton> tabButtons = new EnumMap<>(Tab.class);
     private Tab currentTab = Tab.GENERAL;
     private EditBox searchBox;
@@ -36,6 +37,7 @@ public class EffectConfigScreen extends VideoSettingsScreen {
 
     public EffectConfigScreen(Screen parent) {
         super(parent, Minecraft.getInstance(), Minecraft.getInstance().options);
+        this.parentScreen = parent;
         this.layout.setHeaderHeight(110);
     }
 
@@ -271,6 +273,20 @@ public class EffectConfigScreen extends VideoSettingsScreen {
                 () -> this.cfg.cleanWorldList,
                 value -> this.cfg.cleanWorldList = value
         );
+        this.addToggle(
+                "Clean menu background (no dark overlay)",
+                () -> this.cfg.cleanMenuBackground,
+                value -> this.cfg.cleanMenuBackground = value
+        );
+        this.list.addBig(EffectSettingRow.action(
+                this.font, 0, 0, 310, 20,
+                "Reset all Effect settings to defaults",
+                () -> Component.literal(""),
+                () -> {
+                    EffectConfig.resetToDefaults();
+                    Minecraft.getInstance().gui.setScreen(new EffectConfigScreen(this.parentScreen));
+                }
+        ));
         this.addOption(this.options.preferredGraphicsBackend());
         this.addInfo("Graphics API (OpenGL/Vulkan) applies on the next launch.");
         this.addInfo("Vanilla client telemetry and telemetry event logs are disabled by Effect.");

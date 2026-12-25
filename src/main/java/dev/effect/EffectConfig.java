@@ -101,6 +101,9 @@ public final class EffectConfig {
     /** World list without the search box and the separator lines. */
     public boolean cleanWorldList = true;
 
+    /** Menu screens (world list, options) without the dark overlay texture. */
+    public boolean cleanMenuBackground = true;
+
     /** Bake a reduced water tint alpha so water renders transparent. */
     public boolean transparentWater = true;
 
@@ -121,6 +124,12 @@ public final class EffectConfig {
             INSTANCE = load();
         }
         return INSTANCE;
+    }
+
+    /** Restore every setting to its default and persist immediately. */
+    public static void resetToDefaults() {
+        INSTANCE = new EffectConfig();
+        INSTANCE.save();
     }
 
     private static EffectConfig load() {
@@ -191,6 +200,9 @@ public final class EffectConfig {
                     }
                     if (obj.has("cleanWorldList")) {
                         cfg.cleanWorldList = obj.get("cleanWorldList").getAsBoolean();
+                    }
+                    if (obj.has("cleanMenuBackground")) {
+                        cfg.cleanMenuBackground = obj.get("cleanMenuBackground").getAsBoolean();
                     }
                     if (obj.has("transparentWater")) {
                         cfg.transparentWater = obj.get("transparentWater").getAsBoolean();
