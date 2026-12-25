@@ -367,6 +367,65 @@ Probe "block entities vertical limit hook" 'dev.effect.mixin.client.LevelExtract
 Probe "sync rebuild budget hook" 'dev.effect.mixin.client.LevelRendererMixin' 'effect$budgetSyncRebuild'
 Probe "smooth chunk updates field" 'dev.effect.EffectConfig' 'smoothChunkUpdates'
 
+W ""
+W "===== 14. RUNTIME TRUTH (installed jar + game config + log) ====="
+Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue
+function Test-JarMixins($jarPath){
+  try {
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($jarPath)
+    $names = $zip.Entries | ForEach-Object { $_.FullName }
+    $zip.Dispose()
+    W ("  TitleScreenMixin          : " + [bool]($names -contains 'dev/effect/mixin/client/TitleScreenMixin.class'))
+    W ("  GuiGraphicsExtractorMixin : " + [bool]($names -contains 'dev/effect/mixin/client/GuiGraphicsExtractorMixin.class'))
+    W ("  HudMixin (must be GONE)   : " + [bool]($names -contains 'dev/effect/mixin/client/HudMixin.class'))
+  } catch { W ("  (zip read error: " + $_.Exception.Message + ")") }
+}
+$builtDir = Join-Path $PSScriptRoot "..\build\libs"
+$built = $null
+if(Test-Path $builtDir){
+  $built = Get-ChildItem -Path $builtDir -Filter "effect-*.jar" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+}
+if($built){
+  W ("built jar : " + $built.FullName)
+  W ("  built at  : " + $built.LastWriteTime)
+  Test-JarMixins $built.FullName
+} else {
+  W "built jar NOT FOUND (run .\gradlew.bat build first)"
+}
+$roots = @("$env:APPDATA\PrismLauncher\instances", "$env:APPDATA\.minecraft", "$env:APPDATA\MultiMC\instances", "$env:APPDATA\Prismlauncher\instances") | Where-Object { Test-Path $_ } | Select-Object -Unique
+$installed = @()
+foreach($r in $roots){
+  $installed += Get-ChildItem -Path $r -Recurse -Filter "effect-*.jar" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '\\mods\\' }
+}
+if($installed.Count -gt 0){
+  foreach($j in $installed){
+    W ("installed : " + $j.FullName)
+    W ("  copied at : " + $j.LastWriteTime)
+    if($built -and $j.LastWriteTime -lt $built.LastWriteTime.AddSeconds(-5)){
+      W "  !! STALE JAR: older than the fresh build - copy build\libs\effect-1.3.0.jar into this mods folder again"
+    }
+    Test-JarMixins $j.FullName
+    $mcDir = Split-Path -Parent (Split-Path -Parent $j.FullName)
+    $cfg = Join-Path $mcDir "config\effect.json"
+    if(Test-Path $cfg){
+      W ("  config    : " + $cfg)
+      try {
+        $obj = Get-Content $cfg -Raw | ConvertFrom-Json
+        W ("    cleanTitleScreen = " + $obj.cleanTitleScreen + " | cleanWorldList = " + $obj.cleanWorldList + " | glowingOres = " + $obj.glowingOres + " | smoothWorldLoad = " + $obj.smoothWorldLoad)
+      } catch { W "    (config parse error)" }
+    } else {
+      W "  config    : (effect.json not found - defaults apply, cleanTitleScreen = true)"
+    }
+    $log = Join-Path $mcDir "logs\latest.log"
+    if(Test-Path $log){
+      $hits = Get-Content $log -ErrorAction SilentlyContinue | Select-String -Pattern "effect.client.mixins|TitleScreenMixin|dev\.effect|Effect " | Select-Object -First 12
+      foreach($h in $hits){ W ("  LOG | " + $h.Line.Trim()) }
+    }
+  }
+} else {
+  W "no effect jar found in known mods folders (Prism/.minecraft/MultiMC) - the launcher may use a custom path"
+}
+
 $sb.ToString() | Out-File -FilePath $out -Encoding utf8
 W ""
 W ("SAVED TO: " + $out)
