@@ -1,9 +1,11 @@
 package dev.effect.client;
 
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
@@ -95,6 +97,12 @@ public final class EffectSettingRow extends AbstractWidget implements ContainerE
     public void setHeight(int height) {
         super.setHeight(height);
         this.layoutEditor();
+    }
+
+    @Override
+    protected void updateWidgetNarration(NarrationElementOutput output) {
+        // Composite row: narration comes from the embedded editor / the value
+        // text; no extra narration of our own.
     }
 
     @Override

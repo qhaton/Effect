@@ -2,6 +2,8 @@ package dev.effect.mixin.client;
 
 import dev.effect.EffectConfig;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -18,7 +20,6 @@ import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
 import net.minecraft.client.gui.screens.options.OnlineOptionsScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraftforge.internal.BrandingControl;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,7 +29,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayList;
-import java.util.function.ObjIntConsumer;
 
 /**
  * Clean title screen: no version/branding lines at the bottom, no copyright
@@ -89,21 +89,18 @@ public abstract class TitleScreenMixin {
         accessibility.setPosition(x + 48, y);
     }
 
-    /** The version/branding lines at the bottom left ("Minecraft 26.2 (модифицировано)"). */
+    /**
+     * The version line at the bottom left ("Minecraft 26.2 (модифицировано)").
+     * Vanilla draws it with a single 5-arg GuiGraphicsExtractor.text(Font,
+     * String, ...) call in extractRenderState (confirmed against the vanilla
+     * 26.2 sources - loaders replace that call with their own branding, so
+     * redirecting the vanilla call is loader-agnostic).
+     */
     @Redirect(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V", at = @At(value = "INVOKE",
-            target = "Lnet/minecraftforge/internal/BrandingControl;forEachLine(ZZLjava/util/function/ObjIntConsumer;)V"))
-    private void effect$noVersionLines(boolean includeMc, boolean reverse, ObjIntConsumer<String> consumer) {
+            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V"))
+    private void effect$noVersionLine(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int color) {
         if (!EffectConfig.get().cleanTitleScreen) {
-            BrandingControl.forEachLine(includeMc, reverse, consumer);
-        }
-    }
-
-    /** The "© Mojang AB" line at the bottom right. */
-    @Redirect(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V", at = @At(value = "INVOKE",
-            target = "Lnet/minecraftforge/internal/BrandingControl;forEachAboveCopyrightLine(Ljava/util/function/ObjIntConsumer;)V"))
-    private void effect$noCopyrightLines(ObjIntConsumer<String> consumer) {
-        if (!EffectConfig.get().cleanTitleScreen) {
-            BrandingControl.forEachAboveCopyrightLine(consumer);
+            graphics.text(font, text, x, y, color);
         }
     }
 
