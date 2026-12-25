@@ -39,6 +39,15 @@ public final class EffectOptionsList extends OptionsList {
         super.setScrollAmount(0.0);
     }
 
+    /**
+     * Wheel input: move the target by {@code delta}. Vanilla computes the wheel
+     * position from the visible (still easing) scroll, so fast wheel spins would
+     * lose steps; accumulating on the target keeps every notch.
+     */
+    public void nudgeTarget(double delta) {
+        this.targetScroll = Math.max(0.0, Math.min(this.targetScroll + delta, this.maxScrollAmount()));
+    }
+
     @Override
     public void setScrollAmount(double scrollAmount) {
         // AbstractScrollArea calls this for wheel, scrollbar and keyboard

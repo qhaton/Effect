@@ -47,14 +47,16 @@ public abstract class AbstractScrollAreaMixin {
     @Redirect(method = "mouseScrolled", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/components/AbstractScrollArea;setScrollAmount(D)V"))
     private void effect$smoothWheelTarget(AbstractScrollArea area, double newAmount) {
+        // Vanilla computed newAmount from the visible position, which lags behind
+        // while an ease is running. Apply only the wheel delta to the target, so
+        // quick spins accumulate instead of overwriting each other.
+        double delta = newAmount - area.scrollAmount();
         if (area instanceof EffectOptionsList) {
-            // Effect's own list overrides setScrollAmount with its own easing;
-            // the virtual call must reach it or the wheel would do nothing.
-            area.setScrollAmount(newAmount);
+            ((EffectOptionsList) area).nudgeTarget(delta);
             return;
         }
-        // Vanilla already computed the desired position; animate to it instead.
-        this.effect$targetScroll = Mth.clamp(newAmount, 0.0, (double) this.maxScrollAmount());
+        double base = this.effect$hasSmoothTarget ? this.effect$targetScroll : area.scrollAmount();
+        this.effect$targetScroll = Mth.clamp(base + delta, 0.0, (double) this.maxScrollAmount());
         this.effect$hasSmoothTarget = true;
     }
 
