@@ -429,7 +429,7 @@ if($installed.Count -gt 0){
       function Get-EntryText($zip,$name){ $e = $zip.GetEntry($name); if($e){ $r2 = New-Object System.IO.StreamReader($e.Open()); $t = $r2.ReadToEnd(); $r2.Dispose(); $t } else { $null } }
       $cg = Get-EntryText $zip 'dev/effect/client/ConnectedGlass.class'
       W ("  glass transform marker (transformQuad) : " + ($cg -ne $null -and $cg.Contains('transformQuad')))
-      W ("  glass wrapper class present            : " + [bool]($names -contains 'dev/effect/client/ConnectedGlassModels$GlassBlockStateModel.class'))
+      W ("  glass wrapper class present            : " + [bool]($names -contains 'dev/effect/client/ConnectedGlassModels.class'))
       $gg = Get-EntryText $zip 'dev/effect/mixin/client/GuiGraphicsExtractorMixin.class'
       W ("  small-crosshair marker (hud/crosshair) : " + ($gg -ne $null -and $gg.Contains('hud/crosshair')))
       $mjson = Get-EntryText $zip 'effect.client.mixins.json'

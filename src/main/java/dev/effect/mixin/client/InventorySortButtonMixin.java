@@ -33,12 +33,12 @@ public abstract class InventorySortButtonMixin {
     @Unique
     private Button effect$sortButtonInstance;
 
-    @Inject(method = "init(int,int)V", at = @At("TAIL"))
+    @Inject(method = "init(II)V", at = @At("TAIL"))
     private void effect$initSortButton(CallbackInfo ci) {
         effect$ensureSortButton((Screen) (Object) this);
     }
 
-    @Inject(method = "rebuildWidgets", at = @At("TAIL"))
+    @Inject(method = "rebuildWidgets()V", at = @At("TAIL"))
     private void effect$rebuildSortButton(CallbackInfo ci) {
         effect$ensureSortButton((Screen) (Object) this);
     }
