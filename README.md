@@ -63,8 +63,8 @@ particle budget, телеметрия, entity culling, куллинг листв
 
 **Options → Video Settings** открывает один экран Effect с вкладками:
 
-- **General** — vanilla FPS/VSync/GUI scale/gamma (меню всегда ограничено
-  30 FPS — фиксированная настройка, убрана из экрана по запросу);
+- **General** — vanilla FPS/VSync/GUI scale/gamma; лимит FPS на экранах
+  меню задаётся ключом `interfaceFpsLimit` в `effect.json` (30 по умолчанию);
 - **Quality** — vanilla render/simulation distance, AO, облака, mipmaps,
   anisotropy, transparency и другие graphics options; прицел центрируется
   точно (фикс MC-157252, смещение растёт с GUI scale);
@@ -113,9 +113,9 @@ invalid/negative значения отключают необязательны�
   становится короче). Остальные кнопки (Back to game, Options, Open to LAN /
   Social, Save and Quit) на месте; вернуть любую — удалить соответствующую
   строку в `PauseScreenMixin`.
-- **UI FPS** — пока открыт любой screen, рендер ограничен 30 FPS
-  (`EffectConfig.INTERFACE_FPS_LIMIT`); на геймплей не влияет. Прежняя
-  настройка `interfaceFpsLimit` удалена.
+- **UI FPS** — пока открыт любой screen, рендер ограничен значением
+  `interfaceFpsLimit` (по умолчанию 30, диапазон 30–240); на геймплей не
+  влияет.
 - **Плавный скроллинг** — колесо мыши задаёт целевую позицию, а видимый
   scroll eases к ней каждый кадр (`AbstractScrollArea`: списки опций, видео,
   language select и любой другой selection list). Перетаскивание скроллбара,
