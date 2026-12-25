@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "effect",
+  "version": "${version}",
+  "name": "Effect",
+  "description": "Client-side FPS and interface optimizations for Minecraft 26.2. Includes particle budgeting, optional entity draw-distance culling, menu FPS limiting, a combined settings screen, and disabled vanilla client telemetry. Authoritative server physics and chunk/light updates are left unchanged.",
+  "authors": [
+    "you"
+  ],
+  "contact": {
+    "homepage": "https://github.com/qhaton/Effect",
+    "sources": "https://github.com/qhaton/Effect"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.effect.EffectMod"
+    ],
+    "client": [
+      "dev.effect.client.EffectModClient"
+    ],
+    "modmenu": [
+      "dev.effect.client.EffectModMenu"
+    ]
+  },
+  "mixins": [
+    "effect.mixins.json",
+    {
+      "config": "effect.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

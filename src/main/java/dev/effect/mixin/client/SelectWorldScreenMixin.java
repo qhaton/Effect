@@ -1,0 +1,32 @@
+package dev.effect.mixin.client;
+
+import dev.effect.EffectConfig;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * Clean world list: hides the search box. Vanilla 26.2 gives the initial
+ * keyboard focus through {@code Screen.setInitialFocus()} (first focusable
+ * child), and invisible widgets are skipped by focus navigation
+ * ({@code AbstractWidget.nextFocusPath} checks {@code isActive()}), so a
+ * hidden search box can never grab the focus — no further hooks needed.
+ * The list itself stays fully functional.
+ */
+@Mixin(SelectWorldScreen.class)
+public class SelectWorldScreenMixin {
+
+    @Shadow
+    protected EditBox searchBox;
+
+    @Inject(method = "init", at = @At("TAIL"))
+    private void effect$hideSearchBox(CallbackInfo ci) {
+        if (EffectConfig.get().cleanWorldList && this.searchBox != null) {
+            this.searchBox.setVisible(false);
+        }
+    }
+}
