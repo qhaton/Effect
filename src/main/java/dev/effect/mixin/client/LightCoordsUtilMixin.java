@@ -3,6 +3,7 @@ package dev.effect.mixin.client;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.effect.EffectConfig;
 import dev.effect.client.DynamicLights;
+import dev.effect.client.GlowingOres;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.BlockAndLightGetter;
@@ -34,17 +35,27 @@ public class LightCoordsUtilMixin {
     )
     private static int effect$dynamicLight(
             int packed, LightCoordsUtil.BrightnessGetter getter, BlockAndLightGetter level, BlockState state, BlockPos pos) {
-        if (packed == 15728880 || !EffectConfig.get().dynamicLights) {
+        if (packed == 15728880) {
             return packed;
         }
-        int dynamic = DynamicLights.blockLightAt(pos.getX(), pos.getY(), pos.getZ());
-        if (dynamic <= 0) {
-            return packed;
-        }
+        EffectConfig config = EffectConfig.get();
         int block = (packed >> 4) & 15;
-        if (block >= dynamic) {
+        int best = block;
+        if (config.dynamicLights) {
+            int dynamic = DynamicLights.blockLightAt(pos.getX(), pos.getY(), pos.getZ());
+            if (dynamic > best) {
+                best = dynamic;
+            }
+        }
+        if (config.glowingOres) {
+            int glow = GlowingOres.level(state);
+            if (glow > best) {
+                best = glow;
+            }
+        }
+        if (best <= block) {
             return packed;
         }
-        return (packed & ~0xF0) | (dynamic << 4);
+        return (packed & ~0xF0) | (best << 4);
     }
 }

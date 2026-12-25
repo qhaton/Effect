@@ -11,50 +11,70 @@ import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.Map;
+
 /**
- * Connected-glass texturing (CTM): when a glass face is fully surrounded on
- * its own plane by same-block glass, the quad is copied with its UVs cropped
- * past the frame, so the interior of a glass wall/floor reads as one seamless
- * pane instead of a grid of block borders. Boundary faces keep the vanilla
- * frame, so glass structures still have a visible outline.
+ * Connected-glass texturing (CTM): for every edge of a glass face, if the
+ * neighbouring block ACROSS THAT EDGE is the same glass, the frame line on
+ * that edge is cropped away — so two adjacent glass blocks lose the border
+ * between them while outer edges keep their outline. UV ranges are remapped
+ * per axis (still an affine map, so the interior texture stays inside the
+ * sprite).
  *
- * <p>Vanilla bakes UVs as {@code sprite.getU(local)} with {@code local} in
- * 0..1 (FaceBakery divides model UVs by 16), so the crop is an affine map in
- * local space that stays inside the sprite in atlas space. Quads are shared
- * between chunk builds and threads: this class never mutates them, it only
- * returns copies.
+ * <p>Axis orientation per face follows vanilla
+ * {@code FaceBakery.defaultFaceUV} (model UV units /16, full-cube glass
+ * models have no UV rotation):
+ * u=0/u=1 and v=0/v=1 face the directions listed in
+ * {@link #EDGE_NEIGHBORS}. Vanilla bakes UVs as
+ * {@code sprite.getU(local)} (local 0..1), i.e. atlas coordinates — the
+ * remap below works in atlas space via the sprite getters. Panes
+ * (IronBarsBlock: glass/stained panes, iron bars) use sub-UV quads, so they
+ * keep the simpler whole-crop rule: connected horizontally on any side ->
+ * all four edges cropped. Quads are shared between chunk builds and
+ * threads: this class never mutates them, it only returns copies.
  */
 public final class ConnectedGlass {
 
     /** Vanilla glass keeps its frame in the outer 3/16 of the texture. */
     private static final float CROP = 3.0F / 16.0F;
-    private static final float SCALE = 10.0F / 16.0F;
+
+    /**
+     * For each face: the world-direction neighbour across the u=0, u=1,
+     * v=0 and v=1 edges (derived from FaceBakery.defaultFaceUV).
+     */
+    private static final Map<Direction, Direction[]> EDGE_NEIGHBORS = Map.of(
+            Direction.DOWN, new Direction[]{Direction.WEST, Direction.EAST, Direction.SOUTH, Direction.NORTH},
+            Direction.UP, new Direction[]{Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH},
+            Direction.NORTH, new Direction[]{Direction.EAST, Direction.WEST, Direction.UP, Direction.DOWN},
+            Direction.SOUTH, new Direction[]{Direction.WEST, Direction.EAST, Direction.UP, Direction.DOWN},
+            Direction.WEST, new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.UP, Direction.DOWN},
+            Direction.EAST, new Direction[]{Direction.SOUTH, Direction.NORTH, Direction.UP, Direction.DOWN}
+    );
 
     private ConnectedGlass() {
     }
 
     /**
-     * Returns a frame-cropped copy of {@code quad} when the face lies in the
-     * middle of a same-block transparent surface; otherwise the quad is
-     * returned unchanged. Glass PANES (IronBarsBlock — glass panes, stained
-     * panes, iron bars) crop every face of a pane that connects to at least
-     * one same-block neighbour: pane arms map the full texture, so the same
-     * affine crop removes their frame line too.
+     * Returns a frame-cropped copy of {@code quad} when the face's edges
+     * touch same-block glass; otherwise the quad is returned unchanged.
      */
     public static BakedQuad cropIfSurrounded(BakedQuad quad, BlockAndTintGetter level, BlockState state, BlockPos pos) {
         if (!EffectConfig.get().connectedGlass) {
             return quad;
         }
-        boolean transparent = state.getBlock() instanceof TransparentBlock;
-        boolean pane = state.getBlock() instanceof IronBarsBlock;
-        if (!transparent && !pane) {
+        Block block = state.getBlock();
+        boolean pane = block instanceof IronBarsBlock;
+        if (!pane && !(block instanceof TransparentBlock)) {
             return quad;
         }
-        Direction face = quad.direction();
+        boolean cropU0;
+        boolean cropU1;
+        boolean cropV0;
+        boolean cropV1;
         if (pane) {
             boolean connected = false;
             for (Direction direction : Direction.Plane.HORIZONTAL) {
-                if (level.getBlockState(pos.relative(direction)).is(state.getBlock())) {
+                if (level.getBlockState(pos.relative(direction)).is(block)) {
                     connected = true;
                     break;
                 }
@@ -62,34 +82,49 @@ public final class ConnectedGlass {
             if (!connected) {
                 return quad;
             }
+            cropU0 = cropU1 = cropV0 = cropV1 = true;
         } else {
-            for (Direction direction : Direction.values()) {
-                if (direction == face || direction == face.getOpposite()) {
-                    continue;
-                }
-                if (!level.getBlockState(pos.relative(direction)).is(state.getBlock())) {
-                    return quad;
-                }
+            Direction[] edges = EDGE_NEIGHBORS.get(quad.direction());
+            if (edges == null) {
+                return quad;
+            }
+            cropU0 = level.getBlockState(pos.relative(edges[0])).is(block);
+            cropU1 = level.getBlockState(pos.relative(edges[1])).is(block);
+            cropV0 = level.getBlockState(pos.relative(edges[2])).is(block);
+            cropV1 = level.getBlockState(pos.relative(edges[3])).is(block);
+            if (!cropU0 && !cropU1 && !cropV0 && !cropV1) {
+                return quad;
             }
         }
         TextureAtlasSprite sprite = quad.materialInfo().sprite();
+        float u0 = sprite.getU(0.0F);
+        float u1 = sprite.getU(1.0F);
+        float v0 = sprite.getV(0.0F);
+        float v1 = sprite.getV(1.0F);
+        float luMin = cropU0 ? CROP : 0.0F;
+        float luMax = cropU1 ? 1.0F - CROP : 1.0F;
+        float lvMin = cropV0 ? CROP : 0.0F;
+        float lvMax = cropV1 ? 1.0F - CROP : 1.0F;
         return new BakedQuad(
                 quad.position0(), quad.position1(), quad.position2(), quad.position3(),
-                cropUv(quad.packedUV0(), sprite),
-                cropUv(quad.packedUV1(), sprite),
-                cropUv(quad.packedUV2(), sprite),
-                cropUv(quad.packedUV3(), sprite),
+                remap(quad.packedUV0(), u0, u1, v0, v1, luMin, luMax, lvMin, lvMax),
+                remap(quad.packedUV1(), u0, u1, v0, v1, luMin, luMax, lvMin, lvMax),
+                remap(quad.packedUV2(), u0, u1, v0, v1, luMin, luMax, lvMin, lvMax),
+                remap(quad.packedUV3(), u0, u1, v0, v1, luMin, luMax, lvMin, lvMax),
                 quad.direction(),
                 quad.materialInfo()
         );
     }
 
-    private static long cropUv(long packedUv, TextureAtlasSprite sprite) {
+    /** Maps the sprite-local [0,1] range onto [luMin,luMax]x[lvMin,lvMax] in atlas space. */
+    private static long remap(long packedUv, float u0, float u1, float v0, float v1, float luMin, float luMax, float lvMin, float lvMax) {
         float u = UVPair.unpackU(packedUv);
         float v = UVPair.unpackV(packedUv);
-        // Affine in atlas space: map local [0,1] to [CROP, CROP + SCALE].
-        float croppedU = sprite.getU(CROP) + (u - sprite.getU(0.0F)) * SCALE;
-        float croppedV = sprite.getV(CROP) + (v - sprite.getV(0.0F)) * SCALE;
-        return UVPair.pack(croppedU, croppedV);
+        float lu = (u - u0) / (u1 - u0);
+        float lv = (v - v0) / (v1 - v0);
+        return UVPair.pack(
+                u0 + (luMin + lu * (luMax - luMin)) * (u1 - u0),
+                v0 + (lvMin + lv * (lvMax - lvMin)) * (v1 - v0)
+        );
     }
 }

@@ -85,6 +85,22 @@ public final class EffectConfig {
      */
     public boolean smoothChunkUpdates = true;
 
+    /**
+     * Smooth world transitions: enforce a 0.7 s chunk fade-in floor on world
+     * entry even when the vanilla fade option is 0, so freshly loaded
+     * sections appear gradually instead of popping in.
+     */
+    public boolean smoothWorldLoad = true;
+
+    /** Light up ore blocks visually (client-side lightmap only). */
+    public boolean glowingOres = true;
+
+    /** Title screen without the version/copyright lines, Realms, and with the icon row moved to the bottom. */
+    public boolean cleanTitleScreen = true;
+
+    /** World list without the search box and the separator lines. */
+    public boolean cleanWorldList = true;
+
     /** Bake a reduced water tint alpha so water renders transparent. */
     public boolean transparentWater = true;
 
@@ -163,6 +179,18 @@ public final class EffectConfig {
                     }
                     if (obj.has("smoothChunkUpdates")) {
                         cfg.smoothChunkUpdates = obj.get("smoothChunkUpdates").getAsBoolean();
+                    }
+                    if (obj.has("smoothWorldLoad")) {
+                        cfg.smoothWorldLoad = obj.get("smoothWorldLoad").getAsBoolean();
+                    }
+                    if (obj.has("glowingOres")) {
+                        cfg.glowingOres = obj.get("glowingOres").getAsBoolean();
+                    }
+                    if (obj.has("cleanTitleScreen")) {
+                        cfg.cleanTitleScreen = obj.get("cleanTitleScreen").getAsBoolean();
+                    }
+                    if (obj.has("cleanWorldList")) {
+                        cfg.cleanWorldList = obj.get("cleanWorldList").getAsBoolean();
                     }
                     if (obj.has("transparentWater")) {
                         cfg.transparentWater = obj.get("transparentWater").getAsBoolean();

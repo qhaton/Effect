@@ -135,6 +135,11 @@ public class EffectConfigScreen extends VideoSettingsScreen {
                 () -> this.cfg.gradientClouds,
                 value -> this.cfg.gradientClouds = value
         );
+        this.addToggle(
+                "Glowing ores (visual light)",
+                () -> this.cfg.glowingOres,
+                value -> this.cfg.glowingOres = value
+        );
     }
 
     private void addPerformanceOptions() {
@@ -168,7 +173,7 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         );
         this.addInfo("Sections outside the band are skipped at draw time; visibility lists stay intact.");
         this.addToggle(
-                "Fast world join (no fake delay, no 7x7 wait)",
+                "Fast world join (3x3 spawn preload instead of 7x7)",
                 () -> this.cfg.fastWorldJoin,
                 value -> this.cfg.fastWorldJoin = value
         );
@@ -176,6 +181,11 @@ public class EffectConfigScreen extends VideoSettingsScreen {
                 "Smooth chunk updates (sync rebuild budget)",
                 () -> this.cfg.smoothChunkUpdates,
                 value -> this.cfg.smoothChunkUpdates = value
+        );
+        this.addToggle(
+                "Smooth world entry (0.7s section fade-in floor)",
+                () -> this.cfg.smoothWorldLoad,
+                value -> this.cfg.smoothWorldLoad = value
         );
     }
 
@@ -251,6 +261,18 @@ public class EffectConfigScreen extends VideoSettingsScreen {
                 () -> this.cfg.fastQuit,
                 value -> this.cfg.fastQuit = value
         );
+        this.addToggle(
+                "Clean title screen (no version/copyright/Realms)",
+                () -> this.cfg.cleanTitleScreen,
+                value -> this.cfg.cleanTitleScreen = value
+        );
+        this.addToggle(
+                "Clean world list (no search box, no separator lines)",
+                () -> this.cfg.cleanWorldList,
+                value -> this.cfg.cleanWorldList = value
+        );
+        this.addOption(this.options.preferredGraphicsBackend());
+        this.addInfo("Graphics API (OpenGL/Vulkan) applies on the next launch.");
         this.addInfo("Vanilla client telemetry and telemetry event logs are disabled by Effect.");
     }
 

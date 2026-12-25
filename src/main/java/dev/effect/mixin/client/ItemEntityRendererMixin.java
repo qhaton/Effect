@@ -55,15 +55,18 @@ public class ItemEntityRendererMixin {
     @Redirect(method = "submit", at = @At(value = "INVOKE",
             target = "Lcom/mojang/blaze3d/vertex/PoseStack;mulPose(Lorg/joml/Quaternionfc;)V"))
     private void effect$flatOrTumble(PoseStack pose, org.joml.Quaternionfc rotation, @Local ItemEntityRenderState state) {
-        pose.mulPose(rotation);
         if (!effect$flatEnabled(state)) {
+            pose.mulPose(rotation);
             return;
         }
         if (effect$isGrounded(state)) {
-            // Lay the vertical card flat: local +Z (front face) turns into world +Y.
+            // Grounded: NO vanilla yaw spin (the card would rotate on the
+            // floor) and no bob — just lay the card flat once. Local +Z
+            // (front face) turns into world +Y.
             pose.mulPose(Axis.XP.rotation(-Mth.HALF_PI));
         } else {
-            // Airborne tumble proportional to render age (smooth per frame).
+            // Airborne: vanilla yaw spin + tumble proportional to render age.
+            pose.mulPose(rotation);
             pose.mulPose(Axis.XP.rotation(state.ageInTicks * 0.15F));
         }
     }

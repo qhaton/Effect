@@ -1,5 +1,6 @@
 package dev.effect.mixin.client;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.effect.EffectConfig;
 import dev.effect.client.VerticalSections;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -165,5 +166,24 @@ public class LevelRendererMixin {
         // outright would lose the update — degrade to the worker pool
         // instead, keeping the world correct and the main thread smooth.
         section.compileAsync(region);
+    }
+
+    /**
+     * Smooth world transitions: the section fade-in duration vanilla reads
+     * here is {@code options.chunkSectionFadeInTime * 1000} (Mth.floor is
+     * the only Mth.floor call in this method, so the expression redirect is
+     * unambiguous). With smoothWorldLoad the fade is floored at 700 ms so
+     * freshly loaded sections appear gradually even when the vanilla option
+     * is 0 — a render-side value only, user options are never written.
+     */
+    @ModifyExpressionValue(method = "compileSections", at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/util/Mth;floor(D)J"
+    ))
+    private long effect$fadeFloor(long original) {
+        if (EffectConfig.get().smoothWorldLoad && original < 700L) {
+            return 700L;
+        }
+        return original;
     }
 }
