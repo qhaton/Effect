@@ -41,6 +41,15 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         this.layout.setHeaderHeight(110);
     }
 
+    /**
+     * No dark overlay on this screen (user request): only the vanilla menu
+     * blur runs - the world behind stays fully visible and bright.
+     */
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        this.extractBlurredBackground(graphics);
+    }
+
     @Override
     protected void addTitle() {
         LinearLayout header = this.layout.addToHeader(LinearLayout.vertical().spacing(4));

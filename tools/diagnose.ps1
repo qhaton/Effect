@@ -297,6 +297,9 @@ Probe "fog distance scale hook" 'dev.effect.mixin.client.AtmosphericFogEnvironme
 Probe "fog scale config field" 'dev.effect.EffectConfig' 'fogDistanceScale'
 Probe "client sort engine" 'dev.effect.client.ClientSort' 'sortRegion'
 Probe "sort key mapping" 'dev.effect.client.EffectModClient' 'SORT_KEY'
+Probe "ore glow wrapper" 'dev.effect.client.OreGlowModels' 'OreBlockStateModel'
+Probe "ore glow mask interpolate" 'dev.effect.client.OreGlowModels' 'interpolateUv'
+Probe "sky smoothing hook" 'dev.effect.mixin.client.SkyRendererMixin' 'effect$smoothSkyColor'
 Probe-Bytecode "vanilla floor(D)I in compileSections (runtime truth)" 'net.minecraft.client.renderer.LevelRenderer' 'floor:(D)I'
 
 W ""

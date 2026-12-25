@@ -28,6 +28,7 @@
     "ScreenMixin",
     "AtmosphericFogEnvironmentMixin",
     "FogRendererMixin",
+    "SkyRendererMixin",
     "DebugScreenEntryListMixin",
     "SoundManagerMixin",
     "TitleScreenMixin",

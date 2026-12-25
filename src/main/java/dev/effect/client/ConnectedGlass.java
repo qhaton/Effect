@@ -93,9 +93,24 @@ public final class ConnectedGlass {
     }
 
     /**
-     * Fabric {@code QuadTransform} body: crops the frame from every edge of
-     * the quad that touches same-glass neighbours. Always returns
-     * {@code true} (keep the quad); only texture coordinates change.
+     * Fabric {@code QuadTransform} body: removes the frame line from every
+     * edge of the quad that touches same-glass neighbours, and also removes
+     * the diagonal glint "dots" near connected edges (user request).
+     *
+     * <p>The vanilla glass texture (verified against the real 26.2 asset,
+     * pixel-audited) is: 1px frame at the border + two diagonal streak
+     * clusters at texel columns 3-5 (top-left) and 12-13 (bottom-right).
+     * Per axis:
+     * <ul>
+     *   <li>no edge connected -> full range (vanilla look, frame + dots);</li>
+     *   <li>one edge connected -> crop from that side past its streak
+     *       cluster ([6/16 .. 1] for u0, [0 .. 10/16] for u1), keeping the
+     *       opposite side fully vanilla;</li>
+     *   <li>both edges connected -> interior plain range [6/16 .. 10/16]
+     *       (no frame, no dots on that axis).</li>
+     * </ul>
+     * Always returns {@code true} (keep the quad); only texture coordinates
+     * change.
      */
     public static boolean transformQuad(MutableQuadView quad, SpriteFinder finder, BlockAndTintGetter level,
                                         BlockPos pos, BlockState state) {
@@ -120,20 +135,35 @@ public final class ConnectedGlass {
         float u1 = sprite.getU(1.0F);
         float v0 = sprite.getV(0.0F);
         float v1 = sprite.getV(1.0F);
-        float luMin = cropU0 ? CROP : 0.0F;
-        float luMax = cropU1 ? 1.0F - CROP : 1.0F;
-        float lvMin = cropV0 ? CROP : 0.0F;
-        float lvMax = cropV1 ? 1.0F - CROP : 1.0F;
+        float[] uRange = axisRange(cropU0, cropU1);
+        float[] vRange = axisRange(cropV0, cropV1);
         for (int vertex = 0; vertex < 4; vertex++) {
             float lu = (quad.u(vertex) - u0) / (u1 - u0);
             float lv = (quad.v(vertex) - v0) / (v1 - v0);
             quad.uv(vertex,
-                    u0 + (luMin + lu * (luMax - luMin)) * (u1 - u0),
-                    v0 + (lvMin + lv * (lvMax - lvMin)) * (v1 - v0));
+                    u0 + (uRange[0] + lu * (uRange[1] - uRange[0])) * (u1 - u0),
+                    v0 + (vRange[0] + lv * (vRange[1] - vRange[0])) * (v1 - v0));
         }
         debug("CROP " + pathOf(block) + " face=" + face
-                + " crops(u0,u1,v0,v1)=" + cropU0 + "," + cropU1 + "," + cropV0 + "," + cropV1
+                + " edges(u0,u1,v0,v1)=" + cropU0 + "," + cropU1 + "," + cropV0 + "," + cropV1
                 + " at " + pos.getX() + "," + pos.getY() + "," + pos.getZ());
         return true;
+    }
+
+    /** Interior plain range of the glass texture (no frame, no glint dots). */
+    private static final float PLAIN_LO = 6.0F / 16.0F;
+    private static final float PLAIN_HI = 10.0F / 16.0F;
+
+    private static float[] axisRange(boolean loConnected, boolean hiConnected) {
+        if (loConnected && hiConnected) {
+            return new float[]{PLAIN_LO, PLAIN_HI};
+        }
+        if (loConnected) {
+            return new float[]{PLAIN_LO, 1.0F};
+        }
+        if (hiConnected) {
+            return new float[]{0.0F, PLAIN_HI};
+        }
+        return new float[]{0.0F, 1.0F};
     }
 }

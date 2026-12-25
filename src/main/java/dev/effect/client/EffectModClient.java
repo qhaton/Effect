@@ -26,6 +26,7 @@ public class EffectModClient implements ClientModInitializer {
         // ConnectedGlassModels for why this must NOT be a ModelBlockRenderer
         // hook (fabric-api redirects the vanilla tessellation away).
         ConnectedGlassModels.init();
+        OreGlowModels.init();
 
         // Dynamic light sources: rebuilt each tick, read by mesh building.
         ClientTickEvents.END_CLIENT_TICK.register(DynamicLights::clientTick);
