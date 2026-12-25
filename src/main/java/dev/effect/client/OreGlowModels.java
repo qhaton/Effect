@@ -57,7 +57,6 @@ public final class OreGlowModels {
             "deepslate_diamond_ore", "deepslate_emerald_ore",
             "nether_gold_ore", "nether_quartz_ore");
 
-    private static final Renderer RENDERER = Renderer.get();
     private static final Identifier MASK_PREFIX = Identifier.fromNamespaceAndPath("effect", "effectglow/");
     private static int wrappedModels;
 
@@ -102,7 +101,11 @@ public final class OreGlowModels {
                 super.emitQuads(emitter, level, pos, state, random, cullTest);
                 return;
             }
-            MutableMesh scratch = RENDERER.mutableMesh();
+            // Renderer.get() MUST NOT be cached in a static field: the active
+            // renderer plug-in registers only after client init (a static
+            // initializer here crashes the entrypoint - seen in the field).
+            // At chunk-build time it is always registered.
+            MutableMesh scratch = Renderer.get().mutableMesh();
             QuadEmitter scratchEmitter = scratch.emitter();
             emitter.pushTransform(quad -> {
                 TextureAtlasSprite sprite = finder.find(quad);
