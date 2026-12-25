@@ -40,7 +40,6 @@
     "PrepareSpawnTaskReadyMixin",
     "InventorySortButtonMixin",
     "EffectEditBoxMixin",
-    "EffectScreenTransitionMixin",
     "ContainerSlotAnimationMixin",
     "DebugRendererMixin"
   ],

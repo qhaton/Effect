@@ -104,14 +104,13 @@ public final class EffectConfig {
     /**
      * Fog distance multiplier for the atmospheric (overworld) fog: 1.0 is
      * vanilla, lower values bring the fog wall closer so it is visible.
+     * Default 0.25: the vanilla 1024-block FOG_END_DISTANCE is far beyond any
+     * render distance, so the default render has no visible fog wall at all.
      */
-    public float fogDistanceScale = 1.0F;
+    public float fogDistanceScale = 0.25F;
 
     /** Sort the open container / inventory with the R key (client-side clicks). */
     public boolean clientSort = true;
-
-    /** Fade in the GUI black shutter on every screen open (transitions). */
-    public boolean screenTransitions = true;
 
     /** Remove the two separator lines and the list background from every menu screen. */
     public boolean cleanMenuChrome = true;
@@ -236,9 +235,6 @@ public final class EffectConfig {
                     }
                     if (obj.has("connectedGlass")) {
                         cfg.connectedGlass = obj.get("connectedGlass").getAsBoolean();
-                    }
-                    if (obj.has("screenTransitions")) {
-                        cfg.screenTransitions = obj.get("screenTransitions").getAsBoolean();
                     }
                     if (obj.has("cleanMenuChrome")) {
                         cfg.cleanMenuChrome = obj.get("cleanMenuChrome").getAsBoolean();

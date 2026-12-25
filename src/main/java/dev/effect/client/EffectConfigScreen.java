@@ -371,11 +371,6 @@ public class EffectConfigScreen extends VideoSettingsScreen {
                 value -> cfg().blurAllGuis = value
         );
         this.addToggle(
-                "Screen transitions (fade-in shutter)",
-                () -> cfg().screenTransitions,
-                value -> cfg().screenTransitions = value
-        );
-        this.addToggle(
                 "Clean menus (no separator lines, no list background)",
                 () -> cfg().cleanMenuChrome,
                 value -> cfg().cleanMenuChrome = value
