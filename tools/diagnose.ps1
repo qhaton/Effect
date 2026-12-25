@@ -302,6 +302,8 @@ Probe "ore glow mask interpolate" 'dev.effect.client.OreGlowModels' 'interpolate
 Probe "sky smoothing hook" 'dev.effect.mixin.client.SkyRendererMixin' 'effect$smoothSkyColor'
 Probe "sort button mixin" 'dev.effect.mixin.client.InventorySortButtonMixin' 'effect$addSortButton'
 Probe "inventory sort button accessor" 'dev.effect.mixin.client.ScreenAccessor' 'effect$addRenderableWidget'
+Probe "sort button class" 'dev.effect.client.SortButton' 'extractContents'
+Probe "sort button screen accessor" 'dev.effect.mixin.client.AbstractContainerScreenAccessor' 'effect$getLeftPos'
 Probe-Bytecode "vanilla floor(D)I in compileSections (runtime truth)" 'net.minecraft.client.renderer.LevelRenderer' 'floor:(D)I'
 
 W ""

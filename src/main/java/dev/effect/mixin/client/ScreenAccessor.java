@@ -9,12 +9,12 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 /**
- * Exposes the protected widget add/remove helpers that are DECLARED ON
- * {@link Screen} itself. Mixin resolves {@code @Shadow} members against the
- * target class only, so a subclass mixin (e.g. TitleScreenMixin) cannot
- * shadow them — the apply fails with "was not located in the target class".
- * Accessors target the declaring class, which is the supported pattern (same
- * as {@link AbstractContainerScreenAccessor}).
+ * Exposes the widget add/remove helpers declared on {@link Screen} itself.
+ * Mixin resolves {@code @Shadow} members against the target class only, so a
+ * subclass mixin (e.g. InventorySortButtonMixin) cannot shadow them — the
+ * apply fails with "was not located in the target class". Accessors target
+ * the declaring class, which is the supported pattern (same as
+ * {@link AbstractContainerScreenAccessor}).
  */
 @Mixin(Screen.class)
 public interface ScreenAccessor {
@@ -27,4 +27,7 @@ public interface ScreenAccessor {
 
     @Accessor("width")
     int effect$getWidth();
+
+    @Accessor("height")
+    int effect$getHeight();
 }
