@@ -5,6 +5,7 @@ import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 /**
@@ -23,4 +24,7 @@ public interface ScreenAccessor {
 
     @Invoker("removeWidget")
     void effect$removeWidget(GuiEventListener widget);
+
+    @Accessor("width")
+    int effect$getWidth();
 }

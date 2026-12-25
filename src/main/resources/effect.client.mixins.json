@@ -37,7 +37,8 @@
     "WorldOpenFlowsMixin",
     "MinecraftJoinMixin",
     "PrepareSpawnTaskPreparingMixin",
-    "PrepareSpawnTaskReadyMixin"
+    "PrepareSpawnTaskReadyMixin",
+    "InventorySortButtonMixin"
   ],
   "injectors": {
     "defaultRequire": 1
