@@ -12,7 +12,13 @@ base {
 
 repositories {
 	// Loom adds the essential maven repositories to download Minecraft and
-	// libraries from automatically. ModMenu lives on TerraformersMC's maven.
+	// libraries from automatically. ModMenu comes from Modrinth's official
+	// maven (maven.terraformersmc.com is too slow / times out on some
+	// links); TerraformersMC's own maven stays as a fallback.
+	maven {
+		name = 'Modrinth'
+		url = 'https://api.modrinth.com/maven'
+	}
 	maven {
 		name = 'TerraformersMC'
 		url = 'https://maven.terraformersmc.com/'
@@ -43,7 +49,10 @@ dependencies {
 	// obfuscation is enabled; Minecraft 26.x is unobfuscated (no `mappings`
 	// line), so the plain compileOnly configuration is the correct equivalent
 	// — same reason fabric-loader/fabric-api above use plain `implementation`.
-	compileOnly "com.terraformersmc:modmenu:20.0.5"
+	// Coordinates: Modrinth's maven (group maven.modrinth, version_number
+	// 20.0.5 = release for MC 26.2); downloads much faster than the
+	// TerraformersMC maven.
+	compileOnly "maven.modrinth:modmenu:20.0.5"
 }
 
 processResources {
