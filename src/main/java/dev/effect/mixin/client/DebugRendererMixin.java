@@ -38,7 +38,7 @@ public class DebugRendererMixin {
             method = "emitGizmos(Lnet/minecraft/client/renderer/culling/Frustum;DDDF)V",
             at = @At("HEAD"),
             cancellable = true,
-            require = 1
+            require = 0
     )
     private void effect$skipIdleDebugRenderers(
             Frustum frustum, double camX, double camY, double camZ, float partialTicks, CallbackInfo ci

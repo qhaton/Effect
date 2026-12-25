@@ -1,5 +1,6 @@
 package dev.effect.mixin.client;
 
+import dev.effect.client.Smoothing;
 import dev.effect.client.EffectOptionsList;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractScrollArea;
@@ -40,6 +41,9 @@ public abstract class AbstractScrollAreaMixin {
     @Unique
     private boolean effect$hasSmoothTarget;
 
+    @Unique
+    private long effect$lastNanos;
+
     @Redirect(method = "mouseScrolled", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/components/AbstractScrollArea;setScrollAmount(D)V"))
     private void effect$smoothWheelTarget(AbstractScrollArea area, double newAmount) {
@@ -56,6 +60,8 @@ public abstract class AbstractScrollAreaMixin {
 
     @Inject(method = "extractScrollbar", at = @At("HEAD"))
     private void effect$easeScroll(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
+        double dt = Smoothing.secondsSince(this.effect$lastNanos);
+        this.effect$lastNanos = System.nanoTime();
         if (!this.effect$hasSmoothTarget) {
             this.effect$lastAppliedScroll = this.scrollAmount();
             return;
@@ -71,7 +77,7 @@ public abstract class AbstractScrollAreaMixin {
             this.effect$hasSmoothTarget = false;
             return;
         }
-        this.setScrollAmount(this.scrollAmount() + diff * 0.3);
+        this.setScrollAmount(this.scrollAmount() + diff * Smoothing.factor(dt, Smoothing.TAU_UI));
         this.effect$lastAppliedScroll = this.scrollAmount();
     }
 }

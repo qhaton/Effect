@@ -1,3 +1,5 @@
 {
-  "key.effect.sort": "Sort container / inventory"
+  "key.effect.sort": "Sort container / inventory",
+  "effect.sort.holding": "[Effect] Put the held stack down first",
+  "effect.sort.done": "[Effect] Sorted %s slots"
 }

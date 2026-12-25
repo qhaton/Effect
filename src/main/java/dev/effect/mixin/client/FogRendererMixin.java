@@ -1,5 +1,6 @@
 package dev.effect.mixin.client;
 
+import dev.effect.client.Smoothing;
 import dev.effect.EffectConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -25,6 +26,9 @@ public class FogRendererMixin {
     private boolean effect$fogColorInitialized;
 
     @Unique
+    private long effect$lastNanos;
+
+    @Unique
     private float effect$smoothFogR;
 
     @Unique
@@ -43,15 +47,17 @@ public class FogRendererMixin {
         float tr = ARGB.red(target);
         float tg = ARGB.green(target);
         float tb = ARGB.blue(target);
+        float blend = Smoothing.factor(Smoothing.secondsSince(this.effect$lastNanos), Smoothing.TAU_COLOR);
+        this.effect$lastNanos = System.nanoTime();
         if (!this.effect$fogColorInitialized) {
             this.effect$smoothFogR = tr;
             this.effect$smoothFogG = tg;
             this.effect$smoothFogB = tb;
             this.effect$fogColorInitialized = true;
         } else {
-            this.effect$smoothFogR += (tr - this.effect$smoothFogR) * 0.08F;
-            this.effect$smoothFogG += (tg - this.effect$smoothFogG) * 0.08F;
-            this.effect$smoothFogB += (tb - this.effect$smoothFogB) * 0.08F;
+            this.effect$smoothFogR += (tr - this.effect$smoothFogR) * blend;
+            this.effect$smoothFogG += (tg - this.effect$smoothFogG) * blend;
+            this.effect$smoothFogB += (tb - this.effect$smoothFogB) * blend;
         }
         return ARGB.color(
                 ARGB.alpha(target),

@@ -23,18 +23,23 @@ public final class EffectNumericSetting {
                 font, 0, 0, 84, 16, Component.literal(label + " value"), !integer
         );
         editor.setValue(format(initialValue, integer));
+        editor.setCommitHandler(value -> {
+            setter.accept(integer ? Math.rint(value) : value);
+            editor.setValue(format(value, integer));
+        });
         editor.setResponder(text -> {
             try {
                 double value = integer ? Integer.parseInt(text.trim()) : Double.parseDouble(text.trim());
                 if (!Double.isFinite(value)) {
                     throw new NumberFormatException("non-finite");
                 }
-                double clamped = Math.max(min, Math.min(max, value));
-                setter.accept(integer ? Math.rint(clamped) : clamped);
+                // Clamp to the slider range on commit, not while typing.
+                editor.setPendingValue(Math.max(min, Math.min(max, value)));
                 editor.setTextColor(EffectNumericEditBox.VALID_COLOR);
             } catch (RuntimeException e) {
                 // Keep the typed text so the user can correct it; never apply
-                // a partial value such as "-", "1.", or an infinite double.
+                // a partial value such as "-", "1." or an infinite double.
+                editor.clearPendingValue();
                 editor.setTextColor(EffectNumericEditBox.ERROR_COLOR);
             }
         });

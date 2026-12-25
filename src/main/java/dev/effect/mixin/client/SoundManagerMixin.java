@@ -32,8 +32,9 @@ import java.util.Map;
 @Mixin(targets = "net.minecraft.client.sounds.SoundManager$Preparations")
 public class SoundManagerMixin {
 
+    /** Per-preparation pool: a new reload starts empty, so stale packs cannot leak in. */
     @Unique
-    private static final List<Sound> EFFECT$C418_POOL = new ArrayList<>();
+    private final List<Sound> effect$c418Pool = new ArrayList<>();
 
     @Unique
     private Identifier effect$currentEvent;
@@ -62,14 +63,14 @@ public class SoundManagerMixin {
                 c418.add(sound);
                 Identifier location = sound.getLocation();
                 boolean known = false;
-                for (Sound pooled : EFFECT$C418_POOL) {
+                for (Sound pooled : this.effect$c418Pool) {
                     if (pooled.getLocation().equals(location)) {
                         known = true;
                         break;
                     }
                 }
                 if (!known) {
-                    EFFECT$C418_POOL.add(sound);
+                    this.effect$c418Pool.add(sound);
                 }
             }
         }
@@ -81,7 +82,7 @@ public class SoundManagerMixin {
         if (!c418.isEmpty()) {
             return c418;
         }
-        return EFFECT$C418_POOL.isEmpty() ? sounds : new ArrayList<>(EFFECT$C418_POOL);
+        return this.effect$c418Pool.isEmpty() ? sounds : new ArrayList<>(this.effect$c418Pool);
     }
 
     @Unique

@@ -74,11 +74,11 @@ public final class OreGlowModels {
                     }
                     if (wrappedModels < 4) {
                         wrappedModels++;
-                        EffectMod.LOGGER.info("[Effect] ores: emissive wrapper for {}", id);
+                        EffectMod.LOGGER.debug("[Effect] ores: emissive wrapper for {}", id);
                     }
                     return new OreBlockStateModel(model);
                 }));
-        EffectMod.LOGGER.info("[Effect] ores: emissive wrapper registered (Continuity-style masks)");
+        EffectMod.LOGGER.debug("[Effect] ores: emissive wrapper registered (Continuity-style masks)");
     }
 
     static final class OreBlockStateModel extends WrapperBlockStateModel {

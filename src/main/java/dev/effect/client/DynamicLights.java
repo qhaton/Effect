@@ -43,6 +43,8 @@ public final class DynamicLights {
     private static final double RANGE_SQ = RANGE * RANGE;
     /** Minimum ms between section-dirty marks for one moving source. */
     private static final long REBUILD_COOLDOWN_MS = 100;
+    /** Maximum number of moving sources that mark sections dirty in one client tick. */
+    private static final int MAX_MARKS_PER_TICK = 8;
 
     public record Source(int id, double x, double y, double z, int luminance) {
     }
@@ -84,6 +86,7 @@ public final class DynamicLights {
 
         long now = System.currentTimeMillis();
         Set<Integer> present = new HashSet<>();
+        int marks = 0;
         for (Source source : sources) {
             present.add(source.id());
             int blockX = (int) Math.floor(source.x());
@@ -91,10 +94,17 @@ public final class DynamicLights {
             int blockZ = (int) Math.floor(source.z());
             long[] last = lastMark.get(source.id());
             boolean moved = last == null || last[0] != blockX || last[1] != blockY || last[2] != blockZ;
-            if (moved && (last == null || now - last[3] >= REBUILD_COOLDOWN_MS)) {
-                markLitSections(level, blockX, blockY, blockZ);
-                lastMark.put(source.id(), new long[]{blockX, blockY, blockZ, now});
+            if (!moved || (last != null && now - last[3] < REBUILD_COOLDOWN_MS)) {
+                continue;
             }
+            // Global cap: many moving sources must not dirty hundreds of sections
+            // in one tick. Unmarked sources keep their old stamp and are retried next tick.
+            if (marks >= MAX_MARKS_PER_TICK) {
+                break;
+            }
+            markLitSections(level, blockX, blockY, blockZ);
+            marks++;
+            lastMark.put(source.id(), new long[]{blockX, blockY, blockZ, now});
         }
         lastMark.entrySet().removeIf(entry -> {
             if (present.contains(entry.getKey())) {

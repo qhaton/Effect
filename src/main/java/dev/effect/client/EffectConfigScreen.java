@@ -36,6 +36,8 @@ public class EffectConfigScreen extends VideoSettingsScreen {
     private LinearLayout effect$header;
     private StringWidget effect$restartWarning;
     private final Screen parentScreen;
+    /** Bit set of settings that are baked into chunk meshes, taken when the screen opened. */
+    private final int bakedAtOpen;
     private final Map<Tab, EffectButton> tabButtons = new EnumMap<>(Tab.class);
     private Tab currentTab = Tab.GENERAL;
     private EditBox searchBox;
@@ -53,6 +55,22 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         super(parent, Minecraft.getInstance(), Minecraft.getInstance().options);
         this.parentScreen = parent;
         this.layout.setHeaderHeight(110);
+        this.bakedAtOpen = bakedSnapshot();
+    }
+
+    /**
+     * Settings that are read while chunk meshes are built (transparent water,
+     * connected glass, dynamic light, glowing ores). Changing them only shows
+     * up after the affected sections are rebuilt.
+     */
+    private static int bakedSnapshot() {
+        EffectConfig c = cfg();
+        int bits = 0;
+        if (c.transparentWater) bits |= 1;
+        if (c.connectedGlass) bits |= 2;
+        if (c.dynamicLights) bits |= 4;
+        if (c.glowingOres) bits |= 8;
+        return bits;
     }
 
     /**
@@ -546,6 +564,9 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         EffectNumericEditBox editor = EffectNumericSetting.createEditor(
                 this.font, label, initialValue, dragMin, dragMax, integer, setter
         );
+        if (this.list instanceof EffectOptionsList effectList) {
+            effectList.trackEditor(editor);
+        }
         this.list.addBig(EffectSettingRow.numeric(this.font, 0, 0, 310, 20, label, editor));
     }
 
@@ -617,7 +638,16 @@ public class EffectConfigScreen extends VideoSettingsScreen {
 
     @Override
     public void removed() {
+        // Apply numeric fields that still have an uncommitted typed value.
+        if (this.list instanceof EffectOptionsList effectList) {
+            effectList.applyUnsavedChanges();
+        }
         cfg().save();
+        Minecraft minecraft = Minecraft.getInstance();
+        if (bakedSnapshot() != bakedAtOpen && minecraft.level != null) {
+            // Rebuild every chunk mesh so the changed baked settings take effect now.
+            minecraft.levelRenderer.allChanged();
+        }
         super.removed();
     }
 

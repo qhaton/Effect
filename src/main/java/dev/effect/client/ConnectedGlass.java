@@ -83,7 +83,7 @@ public final class ConnectedGlass {
     private static void debug(String message) {
         if (debugLines < 32) {
             debugLines++;
-            EffectMod.LOGGER.info("[Effect] glass: {}", message);
+            EffectMod.LOGGER.debug("[Effect] glass: {}", message);
         }
     }
 

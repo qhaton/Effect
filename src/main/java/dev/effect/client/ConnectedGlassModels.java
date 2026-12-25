@@ -51,11 +51,11 @@ public final class ConnectedGlassModels {
                     }
                     if (wrappedModels < 8) {
                         wrappedModels++;
-                        EffectMod.LOGGER.info("[Effect] glass: wrapped model for {}", mctx.state());
+                        EffectMod.LOGGER.debug("[Effect] glass: wrapped model for {}", mctx.state());
                     }
                     return new GlassBlockStateModel(model);
                 }));
-        EffectMod.LOGGER.info("[Effect] glass: connected-glass wrapper registered (fabric wrap_last phase)");
+        EffectMod.LOGGER.debug("[Effect] glass: connected-glass wrapper registered (fabric wrap_last phase)");
     }
 
     static final class GlassBlockStateModel extends WrapperBlockStateModel {

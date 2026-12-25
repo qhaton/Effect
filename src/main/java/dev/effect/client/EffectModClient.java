@@ -37,6 +37,8 @@ public class EffectModClient implements ClientModInitializer {
                 ClientSort.sortOpenScreen(client);
             }
         });
+        // Advances a running container sort a few clicks per tick.
+        ClientTickEvents.END_CLIENT_TICK.register(ClientSort::tick);
 
         // Client command: works in singleplayer and on multiplayer servers
         // without Effect, because it never touches the server command tree.

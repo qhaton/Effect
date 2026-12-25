@@ -1,5 +1,6 @@
 package dev.effect.mixin.client;
 
+import dev.effect.client.Smoothing;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -32,6 +33,9 @@ public abstract class CreativeModeInventoryScreenMixin {
     @Unique
     private float effect$targetScroll;
 
+    @Unique
+    private long effect$lastNanos;
+
     @WrapOperation(
             method = "mouseScrolled(DDDD)Z",
             at = @At(
@@ -54,9 +58,11 @@ public abstract class CreativeModeInventoryScreenMixin {
             at = @At("HEAD")
     )
     private void effect$easeScroll(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        double dt = Smoothing.secondsSince(this.effect$lastNanos);
+        this.effect$lastNanos = System.nanoTime();
         float difference = this.effect$targetScroll - this.scrollOffs;
         if (Math.abs(difference) > 0.0015F) {
-            this.scrollOffs = this.scrollOffs + difference * 0.30F;
+            this.scrollOffs = this.scrollOffs + difference * (float) Smoothing.factor(dt, Smoothing.TAU_UI);
             ((AbstractContainerScreenAccessor<CreativeModeInventoryScreen.ItemPickerMenu>) (Object) this)
                     .effect$getMenu()
                     .scrollTo(this.scrollOffs);

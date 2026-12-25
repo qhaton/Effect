@@ -44,8 +44,8 @@ import java.util.ArrayList;
  *
  * <p>The bottom lines are drawn by GuiGraphicsExtractor.text overloads in
  * TitleScreen.extractRenderState. The official 26.2 drawing path may use
- * either the String or the Component/FormattedCharSequence overload (the
- * reference dump we had was a modified fork here), so all three overloads
+ * either the String or the Component/FormattedCharSequence overload so
+ * all three overloads
  * are redirected; each has {@code require = 0} so a missing overload is a
  * silent no-op instead of a broken launch.
  */
@@ -79,7 +79,7 @@ public abstract class TitleScreenMixin {
         // Move Options/Quit into the freed Realms/Online row (directly under
         // Multiplayer): vanilla anchors them to the very bottom, where they
         // collided with the relocated icon row. The row position is derived
-        // from the multiplayer button's actual Y so it adapts to forks.
+        // from the multiplayer button's actual Y so it adapts to layout changes.
         int rowY = -1;
         for (GuiEventListener listener : self.children()) {
             if (listener instanceof AbstractWidget widget && effect$isKey(widget, "menu.multiplayer")) {

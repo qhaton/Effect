@@ -1,5 +1,6 @@
 package dev.effect.mixin.client;
 
+import dev.effect.client.Smoothing;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -27,12 +28,17 @@ public abstract class AbstractButtonMixin {
     @Unique
     private float effect$hoverProgress;
 
+    @Unique
+    private long effect$lastNanos;
+
     @Inject(method = "extractWidgetRenderState", at = @At("TAIL"))
     private void effect$hoverUnderline(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         AbstractWidget self = (AbstractWidget) (Object) this;
         boolean hovered = self.isActive() && self.isHoveredOrFocused();
         float target = hovered ? 1.0F : 0.0F;
-        this.effect$hoverProgress += (target - this.effect$hoverProgress) * 0.3F;
+        float blend = Smoothing.factor(Smoothing.secondsSince(this.effect$lastNanos), Smoothing.TAU_UI);
+        this.effect$lastNanos = System.nanoTime();
+        this.effect$hoverProgress += (target - this.effect$hoverProgress) * blend;
         if (this.effect$hoverProgress < 0.02F) {
             this.effect$hoverProgress = 0.0F;
             return;

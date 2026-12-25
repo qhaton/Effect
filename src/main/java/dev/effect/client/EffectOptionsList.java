@@ -5,15 +5,34 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.OptionsList;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 
-/** OptionsList with a dark background and frame-rate-independent smooth scrolling. */
+import java.util.ArrayList;
+import java.util.List;
+
+/** OptionsList with a transparent background and frame-rate-independent smooth scrolling. */
 public final class EffectOptionsList extends OptionsList {
     private double targetScroll;
+    private long lastEaseNanos;
+    private final List<EffectNumericEditBox> editors = new ArrayList<>();
 
     public EffectOptionsList(Minecraft minecraft, int width, OptionsSubScreen screen) {
         super(minecraft, width, screen);
     }
 
+    /** Register a numeric field so its typed value is applied on commit. */
+    public void trackEditor(EffectNumericEditBox editor) {
+        this.editors.add(editor);
+    }
+
+    /** Apply every numeric field whose typed value has not been committed yet. */
+    public void applyUnsavedChanges() {
+        for (EffectNumericEditBox editor : this.editors) {
+            editor.commitPending();
+        }
+    }
+
     public void clearForTab() {
+        applyUnsavedChanges();
+        this.editors.clear();
         this.setFocused(null);
         this.clearEntries();
         this.targetScroll = 0.0;
@@ -36,8 +55,10 @@ public final class EffectOptionsList extends OptionsList {
                 super.setScrollAmount(this.targetScroll);
             }
         } else {
-            super.setScrollAmount(current + difference * 0.35);
+            double step = Smoothing.factor(Smoothing.secondsSince(this.lastEaseNanos), Smoothing.TAU_LIST);
+            super.setScrollAmount(current + difference * step);
         }
+        this.lastEaseNanos = System.nanoTime();
         super.extractWidgetRenderState(graphics, mouseX, mouseY, delta);
     }
 

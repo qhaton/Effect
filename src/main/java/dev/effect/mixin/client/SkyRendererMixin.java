@@ -1,5 +1,6 @@
 package dev.effect.mixin.client;
 
+import dev.effect.client.Smoothing;
 import dev.effect.EffectConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -28,6 +29,9 @@ public class SkyRendererMixin {
     private boolean effect$skyColorInitialized;
 
     @Unique
+    private long effect$lastNanos;
+
+    @Unique
     private float effect$skyR;
 
     @Unique
@@ -54,15 +58,17 @@ public class SkyRendererMixin {
         float tr = ARGB.red(color);
         float tg = ARGB.green(color);
         float tb = ARGB.blue(color);
+        float blend = Smoothing.factor(Smoothing.secondsSince(this.effect$lastNanos), Smoothing.TAU_COLOR);
+        this.effect$lastNanos = System.nanoTime();
         if (!this.effect$skyColorInitialized) {
             this.effect$skyR = tr;
             this.effect$skyG = tg;
             this.effect$skyB = tb;
             this.effect$skyColorInitialized = true;
         } else {
-            this.effect$skyR += (tr - this.effect$skyR) * 0.08F;
-            this.effect$skyG += (tg - this.effect$skyG) * 0.08F;
-            this.effect$skyB += (tb - this.effect$skyB) * 0.08F;
+            this.effect$skyR += (tr - this.effect$skyR) * blend;
+            this.effect$skyG += (tg - this.effect$skyG) * blend;
+            this.effect$skyB += (tb - this.effect$skyB) * blend;
         }
         return ARGB.color(
                 ARGB.alpha(color),
