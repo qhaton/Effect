@@ -2,9 +2,11 @@ package dev.effect.mixin;
 
 import dev.effect.EffectConfig;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.players.SleepStatus;
+import net.minecraft.world.clock.ClockTimeMarker;
 import net.minecraft.world.clock.ServerClockManager;
 import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.timeline.Timeline;
@@ -14,6 +16,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Optional;
 
@@ -56,7 +60,7 @@ public abstract class SleepWarpMixin {
 
     @Unique
     private long effect$wakeMarkerTarget(ServerLevel self, long current) {
-        Optional<Holder<Timeline>> dayOpt = self.registryAccess().get(Timelines.OVERWORLD_DAY);
+        Optional<Reference<Timeline>> dayOpt = self.registryAccess().get(Timelines.OVERWORLD_DAY);
         if (dayOpt.isEmpty()) {
             return -1L;
         }
@@ -87,7 +91,7 @@ public abstract class SleepWarpMixin {
             require = 0,
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/clock/ServerClockManager;moveToTimeMarker(Lnet/minecraft/core/Holder;Lnet/minecraft/resources/ResourceKey;)Z")
     )
-    private boolean effect$warpAdvance(ServerClockManager clockManager, Holder<WorldClock> clock, ResourceKey<?> markerId) {
+    private boolean effect$warpAdvance(ServerClockManager clockManager, Holder<WorldClock> clock, ResourceKey<ClockTimeMarker> markerId) {
         ServerLevel self = (ServerLevel) (Object) this;
         if (!effect$sleepWarpActive(self)) {
             return clockManager.moveToTimeMarker(clock, markerId);
@@ -106,18 +110,18 @@ public abstract class SleepWarpMixin {
         return true;
     }
 
-    @Redirect(
-            method = "tick",
-            require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;wakeUpAllPlayers()V")
+    @Inject(
+            method = "wakeUpAllPlayers",
+            at = @At("HEAD"),
+            cancellable = true,
+            require = 0
     )
-    private void effect$warpWake(ServerLevel self) {
-        if (!effect$sleepWarpActive(self)) {
-            self.wakeUpAllPlayers();
-            return;
-        }
-        if (effect$isAtWakeMarker(self)) {
-            self.wakeUpAllPlayers();
+    private void effect$warpWake(CallbackInfo ci) {
+        ServerLevel self = (ServerLevel) (Object) this;
+        if (effect$sleepWarpActive(self) && !effect$isAtWakeMarker(self)) {
+            // Warp in progress: skip the wake-up so everyone stays asleep
+            // until the clock lands on the marker.
+            ci.cancel();
         }
     }
 

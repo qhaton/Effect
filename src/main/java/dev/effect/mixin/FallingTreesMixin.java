@@ -4,6 +4,7 @@ import dev.effect.EffectConfig;
 import dev.effect.EffectMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerPlayerGameMode;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.player.Player;
@@ -12,13 +13,13 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.HashSet;
@@ -39,6 +40,12 @@ import java.util.HashSet;
  */
 @Mixin(ServerPlayerGameMode.class)
 public abstract class FallingTreesMixin {
+
+    @Shadow
+    protected ServerLevel level;
+
+    @Shadow
+    protected ServerPlayer player;
 
     @Unique
     private static final int MAX_TRUNK = 32;
@@ -150,7 +157,7 @@ public abstract class FallingTreesMixin {
         // removed by the vanilla break — do not try to break it again.
         List<BlockPos> toBreak = new ArrayList<>(trunk);
         toBreak.addAll(leaves);
-        toBreak.sort(Comparator.comparingInt(BlockPos::getY).reversed());
+        toBreak.sort((a, b) -> Long.compare((long) b.getY(), (long) a.getY()));
 
         for (BlockPos pos : toBreak) {
             BlockState state = level.getBlockState(pos);

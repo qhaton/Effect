@@ -54,9 +54,7 @@ public final class VerticalSections {
     }
 
     private static boolean isOutsideBand(RenderSection section, double bandTop, double bandBottom) {
-        // The fork stores the origin as longs (section << 4 overflows int), so
-        // the exact Y comes from renderOriginYLong(), not from getRenderOrigin().
-        int originY = (int) section.renderOriginYLong();
+        int originY = (int) Math.round(section.getRenderOrigin().y());
         return originY >= bandTop || originY + 16 <= bandBottom;
     }
 }

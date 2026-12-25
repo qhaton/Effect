@@ -27,7 +27,7 @@ public abstract class EffectEditBoxMixin {
     )
     private void effect$frostedInputBox(GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier sprite,
                                         int x, int y, int width, int height) {
-        if (!(this instanceof EffectNumericEditBox)) {
+        if (!((EditBox) (Object) this) instanceof EffectNumericEditBox) {
             graphics.blitSprite(pipeline, sprite, x, y, width, height);
             return;
         }
