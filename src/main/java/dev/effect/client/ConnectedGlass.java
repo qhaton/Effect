@@ -66,7 +66,7 @@ public final class ConnectedGlass {
     private ConnectedGlass() {
     }
 
-    private static int glassKind(Block block) {
+    static int glassKind(Block block) {
         return GLASS_KINDS.computeIfAbsent(block, b -> {
             Identifier id = BuiltInRegistries.BLOCK.getKey(b);
             String path = id == null ? "" : id.getPath();

@@ -26,6 +26,7 @@
     "SelectWorldScreenMixin",
     "ScreenAccessor",
     "ScreenMixin",
+    "AtmosphericFogEnvironmentMixin",
     "FogRendererMixin",
     "DebugScreenEntryListMixin",
     "SoundManagerMixin",

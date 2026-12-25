@@ -122,6 +122,11 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         this.addOption(this.options.entityShadows());
         this.addEntityDistanceOption();
         this.addOption(this.options.menuBackgroundBlurriness());
+        this.addNumeric(
+                "Fog distance (lower = fog closer)", this.cfg.fogDistanceScale, 0.1, 1.0, false,
+                value -> this.cfg.fogDistanceScale = value.floatValue()
+        );
+        this.addInfo("Scales the overworld fog end distance; 1.0 is vanilla.");
         this.addOption(this.options.improvedTransparency());
         this.addOption(this.options.mipmapLevels());
         this.addOption(this.options.maxAnisotropyBit());
@@ -235,6 +240,11 @@ public class EffectConfigScreen extends VideoSettingsScreen {
                 "Smooth biome fog",
                 () -> this.cfg.smoothBiomeFog,
                 value -> this.cfg.smoothBiomeFog = value
+        );
+        this.addToggle(
+                "Sort containers with R key",
+                () -> this.cfg.clientSort,
+                value -> this.cfg.clientSort = value
         );
         this.addToggle(
                 "Blur behind all GUIs",

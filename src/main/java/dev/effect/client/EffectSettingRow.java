@@ -159,6 +159,19 @@ public final class EffectSettingRow extends AbstractWidget implements ContainerE
 
     @Override
     public void setFocused(GuiEventListener focused) {
+        // 26.2 focus has TWO layers: the container pointer AND a boolean flag
+        // on the widget itself (EditBox.canConsumeInput() checks isFocused()).
+        // ContainerObjectSelectionList.Entry does the same propagation.
+        GuiEventListener previous = this.focused;
+        if (previous == focused) {
+            return;
+        }
+        if (previous != null) {
+            previous.setFocused(false);
+        }
         this.focused = focused;
+        if (this.focused != null) {
+            this.focused.setFocused(true);
+        }
     }
 }

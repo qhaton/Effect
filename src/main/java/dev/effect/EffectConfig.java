@@ -104,6 +104,15 @@ public final class EffectConfig {
     /** Menu screens (world list, options) without the dark overlay texture. */
     public boolean cleanMenuBackground = true;
 
+    /**
+     * Fog distance multiplier for the atmospheric (overworld) fog: 1.0 is
+     * vanilla, lower values bring the fog wall closer so it is visible.
+     */
+    public float fogDistanceScale = 1.0F;
+
+    /** Sort the open container / inventory with the R key (client-side clicks). */
+    public boolean clientSort = true;
+
     /** Bake a reduced water tint alpha so water renders transparent. */
     public boolean transparentWater = true;
 
@@ -203,6 +212,15 @@ public final class EffectConfig {
                     }
                     if (obj.has("cleanMenuBackground")) {
                         cfg.cleanMenuBackground = obj.get("cleanMenuBackground").getAsBoolean();
+                    }
+                    if (obj.has("fogDistanceScale")) {
+                        float scale = obj.get("fogDistanceScale").getAsFloat();
+                        if (Float.isFinite(scale) && scale >= 0.05F && scale <= 1.0F) {
+                            cfg.fogDistanceScale = scale;
+                        }
+                    }
+                    if (obj.has("clientSort")) {
+                        cfg.clientSort = obj.get("clientSort").getAsBoolean();
                     }
                     if (obj.has("transparentWater")) {
                         cfg.transparentWater = obj.get("transparentWater").getAsBoolean();

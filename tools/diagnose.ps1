@@ -293,6 +293,10 @@ Probe-Bytecode "crosshair blit call site" 'net.minecraft.client.gui.Hud' 'blitSp
 Probe-Bytecode "crosshair 6->7 delegation (runtime truth)" 'net.minecraft.client.gui.GuiGraphicsExtractor' 'blitSprite:(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V'
 Probe "crosshair centering redirect" 'dev.effect.mixin.client.GuiGraphicsExtractorMixin' 'effect$centerCrosshair'
 Probe "clean menu background field" 'dev.effect.EffectConfig' 'cleanMenuBackground'
+Probe "fog distance scale hook" 'dev.effect.mixin.client.AtmosphericFogEnvironmentMixin' 'effect$fogDistanceScale'
+Probe "fog scale config field" 'dev.effect.EffectConfig' 'fogDistanceScale'
+Probe "client sort engine" 'dev.effect.client.ClientSort' 'sortRegion'
+Probe "sort key mapping" 'dev.effect.client.EffectModClient' 'SORT_KEY'
 Probe-Bytecode "vanilla floor(D)I in compileSections (runtime truth)" 'net.minecraft.client.renderer.LevelRenderer' 'floor:(D)I'
 
 W ""
