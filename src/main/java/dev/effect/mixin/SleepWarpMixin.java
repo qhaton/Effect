@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.Optional;
 
 /**
- * SleepWarp (SleepWarp, MPL-2.0): while every sleeper is deep enough, time
+ * Server-side, off by default ({@code sleepWarp} in config). While every sleeper is deep enough, time
  * advances gradually instead of snapping straight to the wake-up marker.
  * Vanilla leaps to {@code WAKE_UP_FROM_SLEEP} in one frame and wakes everyone;
  * this redirects that leap: {@link ServerClockManager#moveToTimeMarker} is

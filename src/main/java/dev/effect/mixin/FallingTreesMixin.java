@@ -2,14 +2,16 @@ package dev.effect.mixin;
 
 import dev.effect.EffectConfig;
 import dev.effect.EffectMod;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerPlayerGameMode;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,24 +21,32 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.HashSet;
 
 /**
- * Panda Falling Trees (GPL-3.0): breaking the bottom log of a tree collapses
- * the entire tree instead of breaking one block at a time. When a tagged log
- * is broken directly under a continuing trunk, the tree is analyzed and the
- * rest of the trunk and canopy are broken in one pass: the trunk column is
- * walked upward from the broken log, then every leaf attached to the top
- * trunk block is collected, and the whole thing is removed top-to-bottom in
- * the same tick — logs drop their vanilla item drops via the normal vanilla
- * player-destroy sequence, leaves vanish the way vanilla canopy decay
- * leaves go.
+ * Falling trees: breaking the bottom log of a trunk that continues upward
+ * also removes the rest of the trunk (same block type) and the leaves that
+ * are connected to it.
  *
- * <p>The simulation is intentionally bounded (max trunk height and max leaf
- * count) so it cannot freeze the server on unusual constructions.</p>
+ * <p>Safety rules, all enforced before anything is removed:</p>
+ * <ul>
+ *   <li>The whole trunk is checked first. If the player may not break any
+ *       trunk block (spawn protection, claims, adventure rules, other mods
+ *       via {@link PlayerBlockBreakEvents#BEFORE}), nothing is removed.</li>
+ *   <li>Leaves are only taken if they are reached by a flood fill from the
+ *       trunk through other leaves, and never if they are player-placed
+ *       ({@code persistent=true}). Leaves that the player may not break are
+ *       left in place.</li>
+ *   <li>Searches are bounded by trunk height, horizontal reach and leaf count.</li>
+ * </ul>
+ *
+ * <p>Drops are granted like vanilla drops for each removed log, but no extra
+ * tool durability is spent: the vanilla break of the base log already did.</p>
  */
 @Mixin(ServerPlayerGameMode.class)
 public abstract class FallingTreesMixin {
@@ -53,134 +63,184 @@ public abstract class FallingTreesMixin {
     @Unique
     private static final int MAX_LEAVES = 400;
 
+    /** Horizontal distance from the trunk column that a leaf may have. */
     @Unique
-    private static final int LEAF_RADIUS = 3;
+    private static final int LEAF_REACH = 4;
+
+    /** How far above the top log leaves are considered. */
+    @Unique
+    private static final int LEAF_ABOVE = 3;
+
+    /** How far below the base log leaves are considered. */
+    @Unique
+    private static final int LEAF_BELOW = 1;
 
     @Unique
-    private static final int LEAF_HEIGHT = 1;
+    private BlockPos effect$basePos;
 
     @Unique
-    private boolean effect$captureActive;
-
-    @Unique
-    private int effect$capturedX;
-
-    @Unique
-    private int effect$capturedY;
-
-    @Unique
-    private int effect$capturedZ;
+    private Block effect$baseBlock;
 
     @Inject(method = "destroyBlock(Lnet/minecraft/core/BlockPos;)Z", at = @At("HEAD"))
     private void effect$captureLogBreak(BlockPos pos, CallbackInfo ci) {
+        effect$basePos = null;
+        effect$baseBlock = null;
         if (!EffectConfig.get().fallingTrees) {
-            effect$captureActive = false;
             return;
         }
         BlockState state = this.level.getBlockState(pos);
-        if (state.isAir() || !state.is(BlockTags.LOGS)) {
-            effect$captureActive = false;
+        if (!state.is(BlockTags.LOGS)) {
             return;
         }
-        // Only trunks that continue upward — a lone log is not a tree.
-        BlockState above = this.level.getBlockState(pos.above());
-        if (!above.is(BlockTags.LOGS)) {
-            effect$captureActive = false;
+        // Only a trunk that continues upward counts as a tree.
+        if (!this.level.getBlockState(pos.above()).is(state.getBlock())) {
             return;
         }
-        effect$captureActive = true;
-        effect$capturedX = pos.getX();
-        effect$capturedY = pos.getY();
-        effect$capturedZ = pos.getZ();
+        effect$basePos = pos.immutable();
+        effect$baseBlock = state.getBlock();
     }
 
     @Inject(method = "destroyBlock(Lnet/minecraft/core/BlockPos;)Z", at = @At("TAIL"))
     private void effect$collapseTree(BlockPos destroyedPos, CallbackInfo ci) {
-        if (!effect$captureActive) {
+        BlockPos base = effect$basePos;
+        Block baseBlock = effect$baseBlock;
+        effect$basePos = null;
+        effect$baseBlock = null;
+        if (base == null || baseBlock == null) {
             return;
         }
-        effect$captureActive = false;
-        // Guard: if the vanilla break was cancelled (e.g. the tool cannot
-        // mine this block), the base log is still there and the tree must
-        // NOT be collapsed.
-        BlockPos basePos = new BlockPos(effect$capturedX, effect$capturedY, effect$capturedZ);
-        if (!this.level.getBlockState(basePos).isAir()) {
+        // If vanilla refused the break, the base log is still there and the
+        // tree must stay intact.
+        if (!this.level.getBlockState(base).isAir()) {
             return;
         }
         try {
-            effect$collapseTreeAt(this.level, this.player, effect$capturedX, effect$capturedY, effect$capturedZ);
+            effect$collapse(base, baseBlock);
         } catch (RuntimeException e) {
             EffectMod.LOGGER.debug("[Effect] falling trees skipped: {}", e.toString());
         }
     }
 
     @Unique
-    private void effect$collapseTreeAt(ServerLevel level, Player player, int x, int baseY, int z) {
-        // Walk the trunk upward from the broken log (inclusive, minus the
-        // broken block itself).
+    private void effect$collapse(BlockPos base, Block baseBlock) {
+        // 1. Trunk: contiguous blocks of the same type above the broken log.
         List<BlockPos> trunk = new ArrayList<>();
-        for (int y = baseY + 1; y <= baseY + MAX_TRUNK; y++) {
-            BlockState state = level.getBlockState(new BlockPos(x, y, z));
-            if (!state.is(BlockTags.LOGS)) {
+        for (int i = 1; i <= MAX_TRUNK; i++) {
+            BlockPos pos = base.above(i);
+            if (!this.level.getBlockState(pos).is(baseBlock)) {
                 break;
             }
-            trunk.add(new BlockPos(x, y, z));
+            trunk.add(pos);
         }
         if (trunk.isEmpty()) {
             return;
         }
-        BlockPos top = trunk.get(trunk.size() - 1);
 
-        // Collect canopy leaves: radius around the top log, a few blocks up.
-        List<BlockPos> leaves = new ArrayList<>();
-        Set<BlockPos> visited = new HashSet<>();
-        for (int dy = -LEAF_HEIGHT; dy <= LEAF_HEIGHT + 2; dy++) {
-            for (int dx = -LEAF_RADIUS; dx <= LEAF_RADIUS; dx++) {
-                for (int dz = -LEAF_RADIUS; dz <= LEAF_RADIUS; dz++) {
-                    BlockPos pos = top.offset(dx, dy, dz);
-                    if (visited.contains(pos)) {
-                        continue;
-                    }
-                    visited.add(pos);
-                    BlockState state = level.getBlockState(pos);
-                    if (state.is(BlockTags.LEAVES)) {
-                        leaves.add(pos);
-                        if (leaves.size() >= MAX_LEAVES) {
-                            break;
-                        }
-                    }
-                }
+        // 2. All-or-nothing permission check on the trunk.
+        for (BlockPos pos : trunk) {
+            if (!effect$mayBreak(pos)) {
+                return;
             }
         }
 
-        // Combine and sort top-to-bottom. The base log itself is already
-        // removed by the vanilla break — do not try to break it again.
-        List<BlockPos> toBreak = new ArrayList<>(trunk);
-        toBreak.addAll(leaves);
-        toBreak.sort((a, b) -> Long.compare((long) b.getY(), (long) a.getY()));
+        // 3. Leaves connected to the trunk; skip the ones we may not break.
+        List<BlockPos> targets = new ArrayList<>(trunk);
+        for (BlockPos leaf : effect$collectConnectedLeaves(base, trunk)) {
+            if (effect$mayBreak(leaf)) {
+                targets.add(leaf);
+            }
+        }
 
-        for (BlockPos pos : toBreak) {
-            BlockState state = level.getBlockState(pos);
+        // 4. Remove top-to-bottom so nothing is left floating mid-fall.
+        targets.sort((a, b) -> Integer.compare(b.getY(), a.getY()));
+        ItemStack tool = this.player.getMainHandItem();
+        for (BlockPos pos : targets) {
+            BlockState state = this.level.getBlockState(pos);
             if (state.isAir()) {
                 continue;
             }
             Block block = state.getBlock();
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            BlockState adjustedState = block.playerWillDestroy(level, pos, state, player);
-            boolean changed = level.removeBlock(pos, false);
-            if (changed) {
-                block.destroy(level, pos, adjustedState);
+            boolean isLog = state.is(BlockTags.LOGS);
+            BlockEntity blockEntity = this.level.getBlockEntity(pos);
+            BlockState adjusted = block.playerWillDestroy(this.level, pos, state, this.player);
+            if (!this.level.removeBlock(pos, false)) {
+                continue;
             }
-            if (changed && state.is(BlockTags.LOGS) && !player.preventsBlockDrops()) {
-                ItemStack itemStack = player.getMainHandItem();
-                ItemStack destroyedWith = itemStack.copy();
-                if (player.hasCorrectToolForDrops(adjustedState)) {
-                    itemStack.mineBlock(level, adjustedState, pos, player);
-                    block.playerDestroy(level, player, pos, adjustedState, blockEntity, destroyedWith);
+            block.destroy(this.level, pos, adjusted);
+            if (isLog && !this.player.preventsBlockDrops() && this.player.hasCorrectToolForDrops(adjusted)) {
+                block.playerDestroy(this.level, this.player, pos, adjusted, blockEntity, tool.copy());
+            }
+        }
+        EffectMod.LOGGER.debug("[Effect] falling trees removed {} blocks", targets.size());
+    }
+
+    /** Vanilla spawn/adventure rules plus other mods' break permission events. */
+    @Unique
+    private boolean effect$mayBreak(BlockPos pos) {
+        if (!this.level.mayInteract(this.player, pos)) {
+            return false;
+        }
+        BlockState state = this.level.getBlockState(pos);
+        if (this.player.blockActionRestricted(this.level, pos,
+                ((ServerPlayerGameMode) (Object) this).getGameModeForPlayer())) {
+            return false;
+        }
+        return PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(
+                this.level, this.player, pos, state, this.level.getBlockEntity(pos));
+    }
+
+    /**
+     * Flood fill through leaves, starting from leaves touching the trunk.
+     * Persistent (player-placed) leaves are neither taken nor traversed.
+     */
+    @Unique
+    private List<BlockPos> effect$collectConnectedLeaves(BlockPos base, List<BlockPos> trunk) {
+        BlockPos top = trunk.get(trunk.size() - 1);
+        int minY = base.getY() - LEAF_BELOW;
+        int maxY = top.getY() + LEAF_ABOVE;
+
+        Set<BlockPos> seen = new HashSet<>();
+        Deque<BlockPos> queue = new ArrayDeque<>();
+        List<BlockPos> leaves = new ArrayList<>();
+
+        for (BlockPos log : trunk) {
+            for (Direction dir : Direction.values()) {
+                BlockPos candidate = log.relative(dir);
+                if (seen.add(candidate) && isNaturalLeaf(candidate)) {
+                    queue.add(candidate);
                 }
             }
         }
-        EffectMod.LOGGER.debug("[Effect] falling trees collapsed {} blocks ({} logs, {} leaves)",
-                toBreak.size(), trunk.size(), leaves.size());
+
+        while (!queue.isEmpty() && leaves.size() < MAX_LEAVES) {
+            BlockPos pos = queue.poll();
+            leaves.add(pos);
+            for (Direction dir : Direction.values()) {
+                BlockPos next = pos.relative(dir);
+                if (!seen.add(next)) {
+                    continue;
+                }
+                if (next.getY() < minY || next.getY() > maxY) {
+                    continue;
+                }
+                if (Math.abs(next.getX() - base.getX()) > LEAF_REACH
+                        || Math.abs(next.getZ() - base.getZ()) > LEAF_REACH) {
+                    continue;
+                }
+                if (isNaturalLeaf(next)) {
+                    queue.add(next);
+                }
+            }
+        }
+        return leaves;
+    }
+
+    @Unique
+    private boolean isNaturalLeaf(BlockPos pos) {
+        BlockState state = this.level.getBlockState(pos);
+        if (!state.is(BlockTags.LEAVES)) {
+            return false;
+        }
+        return !(state.hasProperty(LeavesBlock.PERSISTENT) && state.getValue(LeavesBlock.PERSISTENT));
     }
 }

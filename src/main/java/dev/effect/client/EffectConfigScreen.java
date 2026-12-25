@@ -281,12 +281,12 @@ public class EffectConfigScreen extends VideoSettingsScreen {
                 value -> cfg().dynamicLights = value
         );
         this.addToggle(
-                "SleepWarp (accelerate sleeping time)",
+                "SleepWarp (server-side, off by default)",
                 () -> cfg().sleepWarp,
                 value -> cfg().sleepWarp = value
         );
         this.addToggle(
-                "Falling trees (collapse on bottom log break)",
+                "Falling trees (server-side, off by default)",
                 () -> cfg().fallingTrees,
                 value -> cfg().fallingTrees = value
         );

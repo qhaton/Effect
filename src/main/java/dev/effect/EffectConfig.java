@@ -115,11 +115,19 @@ public final class EffectConfig {
     /** Remove the two separator lines and the list background from every menu screen. */
     public boolean cleanMenuChrome = true;
 
-    /** Accelerate time while players sleep instead of leaping straight to day (SleepWarp). */
-    public boolean sleepWarp = true;
+    /**
+     * Server-side: accelerate time while players sleep. Changes authoritative
+     * server behaviour, so it is off by default and must be enabled on the
+     * server that runs the mod.
+     */
+    public boolean sleepWarp = false;
 
-    /** Collapse a tree down from the bottom log instead of breaking it one block at a time (Panda Falling Trees). */
-    public boolean fallingTrees = true;
+    /**
+     * Server-side: collapse a tree from the bottom log instead of breaking it
+     * one block at a time. Changes authoritative server behaviour, so it is
+     * off by default.
+     */
+    public boolean fallingTrees = false;
 
     /** Bake a reduced water tint alpha so water renders transparent. */
     public boolean transparentWater = true;
@@ -136,6 +144,13 @@ public final class EffectConfig {
 
     private static EffectConfig INSTANCE;
 
+    /**
+     * Set when config/effect.json exists but cannot be read. In that case the
+     * defaults are used for this session and the file is NOT overwritten, so
+     * the user's settings are not lost. The unreadable file is copied aside.
+     */
+    private static boolean loadFailed;
+
     public static EffectConfig get() {
         if (INSTANCE == null) {
             INSTANCE = load();
@@ -145,6 +160,7 @@ public final class EffectConfig {
 
     /** Restore every setting to its default and persist immediately. */
     public static void resetToDefaults() {
+        loadFailed = false;
         INSTANCE = new EffectConfig();
         INSTANCE.save();
     }
@@ -259,7 +275,9 @@ public final class EffectConfig {
                 Files.writeString(PATH, GSON.toJson(cfg));
             }
         } catch (IOException | RuntimeException e) {
-            EffectMod.LOGGER.warn("[Effect] failed to load config, using defaults: {}", e.getMessage());
+            loadFailed = true;
+            EffectMod.LOGGER.warn("[Effect] failed to load config, using defaults for this session: {}", e.getMessage());
+            backupUnreadableFile();
         }
         return cfg;
     }
@@ -281,8 +299,22 @@ public final class EffectConfig {
         return maxParticles < 0 ? Long.MAX_VALUE : maxParticles;
     }
 
+    /** Copy an unreadable config aside so the user can recover it by hand. */
+    private static void backupUnreadableFile() {
+        try {
+            Files.copy(PATH, PATH.resolveSibling("effect.json.broken"),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException | RuntimeException e) {
+            EffectMod.LOGGER.warn("[Effect] could not back up unreadable config: {}", e.getMessage());
+        }
+    }
+
     /** Write the current values back to config/effect.json. */
     public void save() {
+        if (loadFailed) {
+            EffectMod.LOGGER.warn("[Effect] config was unreadable at startup; not overwriting {}", PATH);
+            return;
+        }
         try {
             if (PATH.getParent() != null) {
                 Files.createDirectories(PATH.getParent());

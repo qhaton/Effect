@@ -1,5 +1,6 @@
 package dev.effect.client;
 
+import dev.effect.EffectMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.server.IntegratedServer;
 
@@ -16,6 +17,9 @@ public final class BackgroundSaves {
 
     private static final Set<IntegratedServer> SAVING = ConcurrentHashMap.newKeySet();
 
+    /** Upper bound for waiting on a background save when a world is reopened. */
+    private static final long WAIT_LIMIT_NANOS = 60L * 1_000_000_000L;
+
     private BackgroundSaves() {
     }
 
@@ -25,7 +29,7 @@ public final class BackgroundSaves {
         // menu/next world get the CPU first.
         try {
             server.getRunningThread().setPriority(2);
-        } catch (Throwable ignored) {
+        } catch (RuntimeException ignored) {
             // Thread may already be gone; joining later is still correct.
         }
     }
@@ -45,13 +49,20 @@ public final class BackgroundSaves {
      * would have run, just moved to open time.
      */
     public static void waitForAllRendering(Minecraft minecraft) {
+        long deadline = System.nanoTime() + WAIT_LIMIT_NANOS;
         for (IntegratedServer server : SAVING) {
             try {
                 while (!server.isShutdown()) {
+                    if (System.nanoTime() > deadline) {
+                        // A hung save must not freeze the client forever.
+                        EffectMod.LOGGER.warn("[Effect] background save did not finish in time; continuing");
+                        SAVING.clear();
+                        return;
+                    }
                     minecraft.renderFrame(false);
                 }
-            } catch (Throwable ignored) {
-                // Never wedge the client on a misbehaving save.
+            } catch (RuntimeException e) {
+                EffectMod.LOGGER.warn("[Effect] background save wait failed: {}", e.toString());
             }
         }
         SAVING.clear();
@@ -65,7 +76,7 @@ public final class BackgroundSaves {
         for (IntegratedServer server : SAVING) {
             try {
                 server.getRunningThread().join();
-            } catch (Throwable ignored) {
+            } catch (InterruptedException | RuntimeException ignored) {
                 // Interrupted or already dead: nothing left to wait for.
             }
         }

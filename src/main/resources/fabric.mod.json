@@ -3,7 +3,7 @@
   "id": "effect",
   "version": "${version}",
   "name": "Effect",
-  "description": "Client-side FPS and interface optimizations for Minecraft 26.2. Includes particle budgeting, optional entity draw-distance culling, menu FPS limiting, a combined settings screen, and disabled vanilla client telemetry. Authoritative server physics and chunk/light updates are left unchanged.",
+  "description": "Client-side FPS and interface optimizations for Minecraft 26.2. Includes particle budgeting, optional entity draw-distance culling, menu FPS limiting, a combined settings screen, and disabled vanilla client telemetry. Client-side by default; the optional server-side features (SleepWarp, falling trees) are off by default. Server physics and chunk/light updates are left unchanged.",
   "authors": [
     "you"
   ],
