@@ -1,6 +1,6 @@
 package dev.effect.mixin.client;
 
-import com.llamalad7.mixinextras.injector.Local;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.effect.EffectConfig;
@@ -42,7 +42,7 @@ public class ItemEntityRendererMixin {
 
     @Redirect(method = "submit", at = @At(value = "INVOKE",
             target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V"))
-    private void effect$flatBob(PoseStack pose, float x, float y, float z, @Local(readonly = true) ItemEntityRenderState state) {
+    private void effect$flatBob(PoseStack pose, float x, float y, float z, @Local ItemEntityRenderState state) {
         if (effect$flatEnabled(state) && effect$isGrounded(state)) {
             // y = bob + minOffsetY; drop the bob so the card rests on the floor.
             float bob = Mth.sin(state.ageInTicks / 10.0F + state.bobOffset) * 0.1F + 0.1F;
@@ -54,7 +54,7 @@ public class ItemEntityRendererMixin {
 
     @Redirect(method = "submit", at = @At(value = "INVOKE",
             target = "Lcom/mojang/blaze3d/vertex/PoseStack;mulPose(Lorg/joml/Quaternionfc;)V"))
-    private void effect$flatOrTumble(PoseStack pose, org.joml.Quaternionfc rotation, @Local(readonly = true) ItemEntityRenderState state) {
+    private void effect$flatOrTumble(PoseStack pose, org.joml.Quaternionfc rotation, @Local ItemEntityRenderState state) {
         pose.mulPose(rotation);
         if (!effect$flatEnabled(state)) {
             return;
@@ -70,7 +70,7 @@ public class ItemEntityRendererMixin {
 
     @Redirect(method = "submitMultipleFromCount", at = @At(value = "INVOKE",
             target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V"))
-    private static void effect$flatSpread(PoseStack pose, float x, float y, float z, @Local(readonly = true) ItemClusterRenderState state) {
+    private static void effect$flatSpread(PoseStack pose, float x, float y, float z, @Local ItemClusterRenderState state) {
         if (x == 0.0F && y == 0.0F && z != 0.0F
                 && EffectConfig.get().flatItemDrops
                 && state instanceof GroundedItemState grounded

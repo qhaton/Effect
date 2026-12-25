@@ -269,8 +269,8 @@ Probe "baked-quad UV packing" 'net.minecraft.client.model.geom.builders.UVPair' 
 Probe "sprite UV mapping (0..1 local)" 'net.minecraft.client.renderer.texture.TextureAtlasSprite' 'getU|getV'
 Probe-Bytecode "draw prep call site (vertical limit)" 'net.minecraft.client.renderer.LevelRenderer' 'prepareChunkRenders:'
 Probe-Bytecode "draw prep section iterator" 'net.minecraft.client.renderer.LevelRenderer' 'listIterator:'
-Probe-Bytecode "block entity extraction iterator" 'net.minecraft.client.renderer.LevelRenderer' 'extractVisibleBlockEntities:'
-Probe "main camera accessor" 'net.minecraft.client.renderer.GameRenderer' 'getMainCamera'
+Probe-Bytecode "block entity extraction iterator" 'net.minecraft.client.renderer.extract.LevelExtractor' 'extractVisibleBlockEntities:'
+Probe "main camera accessor" 'net.minecraft.client.renderer.GameRenderer' 'mainCamera'
 Probe "vertical limit config field" 'dev.effect.EffectConfig' 'verticalSectionLimit'
 
 W ""
@@ -322,7 +322,7 @@ Probe "settings search box" 'dev.effect.client.EffectConfigScreen' 'applySearch'
 W ""
 W "===== 12. BATCH-2 WAVE-4 (fast language, Ksyxis join, FastQuit) ====="
 Probe-Exists 'net.minecraft.client.gui.screens.options.LanguageSelectScreen'
-Probe "fast language redirect" 'dev.effect.mixin.client.LanguageSelectScreenMixin' 'reloadResourcePackss'
+Probe "fast language redirect" 'dev.effect.mixin.client.LanguageSelectScreenMixin' 'reloadResourcePacks'
 Probe "fast language config field" 'dev.effect.EffectConfig' 'fastLanguageSwitch'
 Probe-Bytecode "world load delay call" 'net.minecraft.client.Minecraft' 'doWorldLoad:'
 Probe "fake delay constant hook" 'dev.effect.mixin.client.MinecraftJoinMixin' 'LevelLoadTracker'
@@ -339,17 +339,20 @@ Probe "world open wait hook" 'dev.effect.mixin.client.WorldOpenFlowsMixin' 'open
 
 W ""
 W "===== 13. BATCH-2 WAVE-5 (dynamic lights) ====="
-Probe-Bytecode "light coords call sites" 'net.minecraft.client.renderer.LevelRenderer' 'getLightCoords:'
-Probe "dynamic light mixin hook" 'dev.effect.mixin.client.LevelRendererMixin' 'effect$dynamicLight'
+Probe-Bytecode "light coords call sites" 'net.minecraft.util.LightCoordsUtil' 'getLightCoords:'
+Probe "dynamic light mixin hook" 'dev.effect.mixin.client.LightCoordsUtilMixin' 'effect$dynamicLight'
 Probe "dynamic light engine" 'dev.effect.client.DynamicLights' 'blockLightAt'
 Probe "dynamic lights config field" 'dev.effect.EffectConfig' 'dynamicLights'
 Probe "light tick registration" 'dev.effect.client.EffectModClient' 'ClientTickEvents'
 Probe "block light emission API" 'net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase' 'getLightEmission'
-Probe-Exists 'net.minecraft.world.level.block.ItemBlock'
+Probe-Exists 'net.minecraft.world.item.BlockItem'
 Probe-Bytecode "cloud color call site" 'net.minecraft.client.renderer.LevelRenderer' 'addCloudsPass:'
 Probe "gradient cloud hook" 'dev.effect.mixin.client.LevelRendererMixin' 'effect$gradientCloudColor'
 Probe "gradient clouds config field" 'dev.effect.EffectConfig' 'gradientClouds'
 Probe-Bytecode "sync rebuild call site" 'net.minecraft.client.renderer.LevelRenderer' 'compileSections:'
+Probe-Bytecode "sync rebuild entry point" 'net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection' 'compileSync:'
+Probe-Bytecode "block entity extractor owner" 'net.minecraft.client.renderer.extract.LevelExtractor' 'setSectionRangeDirty:'
+Probe "block entities vertical limit hook" 'dev.effect.mixin.client.LevelExtractorMixin' 'effect$verticalSectionLimitOnBlockEntities'
 Probe "sync rebuild budget hook" 'dev.effect.mixin.client.LevelRendererMixin' 'effect$budgetSyncRebuild'
 Probe "smooth chunk updates field" 'dev.effect.EffectConfig' 'smoothChunkUpdates'
 

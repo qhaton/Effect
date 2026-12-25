@@ -21,10 +21,10 @@ import java.util.concurrent.CompletableFuture;
 public class LanguageSelectScreenMixin {
 
     @Redirect(method = "onDone", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/Minecraft;reloadResourcePackss()Ljava/util/concurrent/CompletableFuture;"))
+            target = "Lnet/minecraft/client/Minecraft;reloadResourcePacks()Ljava/util/concurrent/CompletableFuture;"))
     private CompletableFuture<Void> effect$fastLanguageSwitch(Minecraft minecraft) {
         if (!EffectConfig.get().fastLanguageSwitch) {
-            return minecraft.reloadResourcePackss();
+            return minecraft.reloadResourcePacks();
         }
         minecraft.getLanguageManager().onResourceManagerReload(minecraft.getResourceManager());
         return CompletableFuture.completedFuture(null);

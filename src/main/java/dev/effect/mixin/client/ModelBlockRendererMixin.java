@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.effect.client.ConnectedGlass;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockQuadOutput;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
@@ -25,11 +26,12 @@ public class ModelBlockRendererMixin {
             method = {"tesselateAmbientOcclusion", "tesselateFlat"},
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/renderer/block/ModelBlockRenderer;putQuadWithTint(FFLnet/minecraft/client/renderer/block/BlockAndTintGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/client/resources/model/geometry/BakedQuad;)V"
+                    target = "Lnet/minecraft/client/renderer/block/ModelBlockRenderer;putQuadWithTint(Lnet/minecraft/client/renderer/block/BlockQuadOutput;FFLnet/minecraft/client/renderer/block/BlockAndTintGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/client/resources/model/geometry/BakedQuad;)V"
             )
     )
     private void effect$connectedGlass(
             ModelBlockRenderer self,
+            BlockQuadOutput output,
             float x,
             float y,
             float z,
@@ -39,6 +41,6 @@ public class ModelBlockRendererMixin {
             BakedQuad quad,
             Operation<Void> original
     ) {
-        original.call(self, x, y, z, level, state, pos, ConnectedGlass.cropIfSurrounded(quad, level, state, pos));
+        original.call(self, output, x, y, z, level, state, pos, ConnectedGlass.cropIfSurrounded(quad, level, state, pos));
     }
 }

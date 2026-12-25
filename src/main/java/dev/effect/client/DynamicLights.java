@@ -3,13 +3,12 @@ package dev.effect.client;
 import dev.effect.EffectConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.ItemBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
@@ -83,7 +82,6 @@ public final class DynamicLights {
         }
         sources = found.toArray(new Source[0]);
 
-        LevelRenderer renderer = minecraft.levelRenderer;
         long now = System.currentTimeMillis();
         Set<Integer> present = new HashSet<>();
         for (Source source : sources) {
@@ -94,7 +92,7 @@ public final class DynamicLights {
             long[] last = lastMark.get(source.id());
             boolean moved = last == null || last[0] != blockX || last[1] != blockY || last[2] != blockZ;
             if (moved && (last == null || now - last[3] >= REBUILD_COOLDOWN_MS)) {
-                markLitSections(renderer, blockX, blockY, blockZ);
+                markLitSections(level, blockX, blockY, blockZ);
                 lastMark.put(source.id(), new long[]{blockX, blockY, blockZ, now});
             }
         }
@@ -103,17 +101,18 @@ public final class DynamicLights {
                 return false;
             }
             long[] last = entry.getValue();
-            markLitSections(renderer, (int) last[0], (int) last[1], (int) last[2]);
+            markLitSections(level, (int) last[0], (int) last[1], (int) last[2]);
             return true;
         });
     }
 
-    private static void markLitSections(LevelRenderer renderer, int x, int y, int z) {
+    private static void markLitSections(ClientLevel level, int x, int y, int z) {
         int sx = SectionPos.blockToSectionCoord(x);
         int sy = SectionPos.blockToSectionCoord(y);
         int sz = SectionPos.blockToSectionCoord(z);
         // RANGE 7.75 -> at most one neighbouring section per axis.
-        renderer.setSectionRangeDirty(sx - 1, sy - 1, sz - 1, sx + 1, sy + 1, sz + 1);
+        // 26.2: the section-dirty API lives on ClientLevel (LevelExtractor).
+        level.setSectionRangeDirty(sx - 1, sy - 1, sz - 1, sx + 1, sy + 1, sz + 1);
     }
 
     /**
@@ -152,7 +151,7 @@ public final class DynamicLights {
         if (stack.isEmpty()) {
             return 0;
         }
-        if (stack.getItem() instanceof ItemBlock blockItem) {
+        if (stack.getItem() instanceof BlockItem blockItem) {
             BlockState state = blockItem.getBlock().defaultBlockState();
             return state.getLightEmission();
         }

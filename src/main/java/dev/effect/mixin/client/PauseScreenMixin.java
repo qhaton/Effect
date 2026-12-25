@@ -2,6 +2,8 @@ package dev.effect.mixin.client;
 
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.layouts.GridLayout;
+import net.minecraft.client.gui.layouts.LayoutElement;
+import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -22,13 +24,32 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public class PauseScreenMixin {
 
     @Redirect(
-            method = {"createPauseMenu", "addFeedbackButtons"},
+            method = "createPauseMenu",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/layouts/GridLayout$RowHelper;addChild(Lnet/minecraft/client/gui/layouts/LayoutElement;)Lnet/minecraft/client/gui/layouts/LayoutElement;"
             )
     )
     private LayoutElement effect$skipPauseButtons(GridLayout.RowHelper helper, LayoutElement child) {
+        if (child instanceof Button button && isRemoved(button.getMessage())) {
+            return child;
+        }
+        return helper.addChild(child);
+    }
+
+    /**
+     * 26.2 builds the report-bugs / send-feedback row as icon buttons added
+     * through a horizontal {@link LinearLayout} inside
+     * {@code createPauseMenu} — same keys, different list widget.
+     */
+    @Redirect(
+            method = "createPauseMenu",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/layouts/LinearLayout;addChild(Lnet/minecraft/client/gui/layouts/LayoutElement;)Lnet/minecraft/client/gui/layouts/LayoutElement;"
+            )
+    )
+    private LayoutElement effect$skipPauseIconButtons(LinearLayout helper, LayoutElement child) {
         if (child instanceof Button button && isRemoved(button.getMessage())) {
             return child;
         }

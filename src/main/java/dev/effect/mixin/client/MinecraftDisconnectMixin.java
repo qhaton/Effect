@@ -27,7 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MinecraftDisconnectMixin {
 
     @Redirect(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/server/IntegratedServer;isShutdown()Z"))
+            target = "Lnet/minecraft/server/MinecraftServer;isShutdown()Z"))
     private boolean effect$backgroundSave(IntegratedServer server) {
         boolean shutdown = server.isShutdown();
         if (!shutdown && EffectConfig.get().fastQuit) {

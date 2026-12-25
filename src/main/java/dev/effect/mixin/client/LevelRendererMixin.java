@@ -1,36 +1,41 @@
 package dev.effect.mixin.client;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.effect.EffectConfig;
-import dev.effect.client.DynamicLights;
+import dev.effect.client.VerticalSections;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectListIterator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.chunk.RenderRegionCache;
+import net.minecraft.client.renderer.chunk.RenderSectionRegion;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.BlockAndLightGetter;
-import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Draw-time vertical section limit: sections whose Y range lies entirely
- * outside the camera's vertical band are left out of draw preparation and
- * block-entity extraction for the current frame.
+ * Draw-time vertical section limit (draw half) + gradient sunset clouds +
+ * smooth chunk updates, adapted to the final 26.2 renderer.
  *
- * <p>This is deliberately NOT the old visibility-list mutation. Sections are
- * never removed from {@code visibleSections}, so occlusion-graph traversal,
- * translucency resorting, mesh rebuilding, F3 statistics and debug renderers
- * keep a consistent view of the world; only the commands that would put
- * pixels on screen are skipped. With the setting at 0 (default) both
- * redirects return the original iterators and behavior is exactly vanilla.
+ * <p>26.2 ground truth (final jar):
+ * <ul>
+ *   <li>the block-entity extraction moved to {@code LevelExtractor} — its
+ *       iterator redirect lives in {@link LevelExtractorMixin} now;</li>
+ *   <li>per-block mesh light moved to {@code LightCoordsUtil} — the dynamic
+ *       light fold lives in {@link LightCoordsUtilMixin} now;</li>
+ *   <li>the camera accessor is {@code GameRenderer#mainCamera()};</li>
+ *   <li>the day phase vanilla feeds the sky is {@code gameTime % 24000};</li>
+ *   <li>{@code compileSections(CameraRenderState)} rebuilds dirty sections
+ *       via {@code RenderSection#compileSync(region)} / {@code compileAsync};
+ *       the dirty flag is already cleared at extraction time
+ *       ({@code LevelExtractor} calls {@code dirtyState.setNotDirty()}), so
+ *       skipping a sync rebuild would LOSE the update — the budget instead
+ *       degrades the rebuild to {@code compileAsync}, which still happens
+ *       but on the worker pool, off the main thread.</li>
+ * </ul>
  */
 @Mixin(LevelRenderer.class)
 public class LevelRendererMixin {
@@ -44,89 +49,8 @@ public class LevelRendererMixin {
     )
     private ObjectListIterator<SectionRenderDispatcher.RenderSection> effect$verticalSectionLimitOnDraw(
             ObjectArrayList<SectionRenderDispatcher.RenderSection> sections, int index) {
-        ObjectArrayList<SectionRenderDispatcher.RenderSection> filtered = effect$filterVerticalBand(sections);
+        ObjectArrayList<SectionRenderDispatcher.RenderSection> filtered = VerticalSections.filter(sections);
         return (filtered != null ? filtered : sections).listIterator(index);
-    }
-
-    @Redirect(
-            method = "extractVisibleBlockEntities",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lit/unimi/dsi/fastutil/objects/ObjectArrayList;iterator()Lit/unimi/dsi/fastutil/objects/ObjectListIterator;"
-            )
-    )
-    private ObjectListIterator<SectionRenderDispatcher.RenderSection> effect$verticalSectionLimitOnBlockEntities(
-            ObjectArrayList<SectionRenderDispatcher.RenderSection> sections) {
-        ObjectArrayList<SectionRenderDispatcher.RenderSection> filtered = effect$filterVerticalBand(sections);
-        return (filtered != null ? filtered : sections).iterator();
-    }
-
-    /**
-     * Returns a copy of {@code sections} without out-of-band entries, or
-     * null when the limit is off or nothing would be skipped — callers then
-     * iterate the original list unchanged.
-     */
-    private static ObjectArrayList<SectionRenderDispatcher.RenderSection> effect$filterVerticalBand(
-            ObjectArrayList<SectionRenderDispatcher.RenderSection> sections) {
-        int limit = EffectConfig.get().verticalSectionLimit;
-        if (limit <= 0 || sections.isEmpty()) {
-            return null;
-        }
-        double camY = Minecraft.getInstance().gameRenderer.getMainCamera().position().y();
-        double bandTop = camY + limit;
-        double bandBottom = camY - limit;
-
-        boolean anySkipped = false;
-        for (SectionRenderDispatcher.RenderSection section : sections) {
-            if (effect$isOutsideBand(section, bandTop, bandBottom)) {
-                anySkipped = true;
-                break;
-            }
-        }
-        if (!anySkipped) {
-            return null;
-        }
-
-        ObjectArrayList<SectionRenderDispatcher.RenderSection> filtered = new ObjectArrayList<>(sections.size());
-        for (SectionRenderDispatcher.RenderSection section : sections) {
-            if (!effect$isOutsideBand(section, bandTop, bandBottom)) {
-                filtered.add(section);
-            }
-        }
-        return filtered;
-    }
-
-    /** A section spans [originY, originY + 16); it is drawn if it touches the band. */
-    private static boolean effect$isOutsideBand(SectionRenderDispatcher.RenderSection section, double bandTop, double bandBottom) {
-        BlockPos origin = section.getRenderOrigin();
-        int originY = origin.getY();
-        return originY >= bandTop || originY + 16 <= bandBottom;
-    }
-
-    /**
-     * Dynamic lights: fold the client-side dynamic light level into the block
-     * half of the packed light coordinate (format sky &lt;&lt; 20 | block
-     * &lt;&lt; 4, see LightCoordsUtil). The emissive full-bright shortcut and
-     * vanilla levels are passed through when no source contributes.
-     */
-    @ModifyReturnValue(
-            method = "getLightCoords(Lnet/minecraft/client/renderer/LevelRenderer$BrightnessGetter;Lnet/minecraft/world/level/BlockAndLightGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)I",
-            at = @At("RETURN")
-    )
-    private static int effect$dynamicLight(
-            int packed, LevelRenderer.BrightnessGetter getter, BlockAndLightGetter level, BlockState state, BlockPos pos) {
-        if (packed == 15728880 || !EffectConfig.get().dynamicLights) {
-            return packed;
-        }
-        int dynamic = DynamicLights.blockLightAt(pos.getX(), pos.getY(), pos.getZ());
-        if (dynamic <= 0) {
-            return packed;
-        }
-        int block = (packed >> 4) & 15;
-        if (block >= dynamic) {
-            return packed;
-        }
-        return (packed & ~0xF0) | (dynamic << 4);
     }
 
     /**
@@ -147,7 +71,9 @@ public class LevelRendererMixin {
         if (minecraft.level == null) {
             return cloudColor;
         }
-        long time = minecraft.level.getDayTime() % 24000L;
+        // Same phase value vanilla feeds the sky shader
+        // (GlobalSettingsUniform: gameTime % 24000).
+        long time = minecraft.level.getGameTime() % 24000L;
         if (time < 0L) {
             time += 24000L;
         }
@@ -201,12 +127,6 @@ public class LevelRendererMixin {
         return (r << 16) | (g << 8) | b;
     }
 
-    @Unique
-    private int effect$syncRebuildBudget;
-
-    @Unique
-    private boolean effect$deferredSyncRebuild;
-
     /**
      * Smooth chunk updates (batch-2 item 9): with
      * {@code prioritizeChunkUpdates = NEARBY / PLAYER_AFFECTED} vanilla
@@ -214,42 +134,36 @@ public class LevelRendererMixin {
      * thread in a single frame — a burst of nearby updates turns into a
      * visible hitch. The budget lets at most
      * {@value #EFFECT_SYNC_REBUILDS_PER_FRAME} sync rebuilds through per
-     * frame; the rest keep their dirty flag and are retried on the next
-     * frames, so blocks still update promptly, just spread out. The async
-     * (deferred) path — the default mode — is untouched.
+     * frame; the rest are downgraded to {@code compileAsync}, so blocks
+     * still update promptly (a frame or two later) without the main-thread
+     * burst. The deferred (async) default path is untouched.
      */
+    @Unique
+    private int effect$syncRebuildBudget;
+
     @Unique
     private static final int EFFECT_SYNC_REBUILDS_PER_FRAME = 2;
 
     @Inject(method = "compileSections", at = @At("HEAD"))
     private void effect$resetSyncRebuildBudget(CallbackInfo ci) {
         effect$syncRebuildBudget = EFFECT_SYNC_REBUILDS_PER_FRAME;
-        effect$deferredSyncRebuild = false;
     }
 
     @Redirect(method = "compileSections", at = @At(value = "INVOKE", target =
-            "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;rebuildSectionSync(Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;Lnet/minecraft/client/renderer/chunk/RenderRegionCache;)V"))
+            "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;compileSync(Lnet/minecraft/client/renderer/chunk/RenderSectionRegion;)V"))
     private void effect$budgetSyncRebuild(
-            SectionRenderDispatcher dispatcher, SectionRenderDispatcher.RenderSection section, RenderRegionCache cache) {
+            SectionRenderDispatcher.RenderSection section, RenderSectionRegion region) {
         if (!EffectConfig.get().smoothChunkUpdates || effect$syncRebuildBudget > 0) {
             if (EffectConfig.get().smoothChunkUpdates) {
                 effect$syncRebuildBudget--;
             }
-            dispatcher.rebuildSectionSync(section, cache);
+            section.compileSync(region);
             return;
         }
-        // Budget exhausted: skip the rebuild AND the setNotDirty that
-        // follows it, so the section stays dirty and retries next frame.
-        effect$deferredSyncRebuild = true;
-    }
-
-    @Redirect(method = "compileSections", at = @At(value = "INVOKE", target =
-            "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;setNotDirty()V"))
-    private void effect$conditionalNotDirty(SectionRenderDispatcher.RenderSection section) {
-        if (effect$deferredSyncRebuild) {
-            effect$deferredSyncRebuild = false;
-            return;
-        }
-        section.setNotDirty();
+        // Budget exhausted: the dirty flag was already cleared at extraction
+        // time (LevelExtractor calls dirtyState.setNotDirty()), so skipping
+        // outright would lose the update — degrade to the worker pool
+        // instead, keeping the world correct and the main thread smooth.
+        section.compileAsync(region);
     }
 }
