@@ -251,7 +251,7 @@ public class EffectConfigScreen extends VideoSettingsScreen {
                 value -> this.cfg.smoothBiomeFog = value
         );
         this.addToggle(
-                "Sort containers with R key",
+                "Sort containers (R key and Sort button)",
                 () -> this.cfg.clientSort,
                 value -> this.cfg.clientSort = value
         );
