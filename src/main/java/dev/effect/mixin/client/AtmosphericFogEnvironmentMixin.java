@@ -31,8 +31,9 @@ public class AtmosphericFogEnvironmentMixin {
                     target = "Lnet/minecraft/world/attribute/EnvironmentAttributeProbe;getValue(Lnet/minecraft/world/attribute/EnvironmentAttribute;F)Ljava/lang/Object;"
             )
     )
-    private Object effect$fogDistanceScale(EnvironmentAttributeProbe probe, EnvironmentAttribute<?> attribute, float partialTicks) {
-        float value = probe.getValue(attribute, partialTicks);
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private Object effect$fogDistanceScale(EnvironmentAttributeProbe probe, EnvironmentAttribute attribute, float partialTicks) {
+        float value = probe.getValue((EnvironmentAttribute<Float>) attribute, partialTicks);
         float scale = EffectConfig.get().fogDistanceScale;
         if (scale >= 1.0F) {
             return value;

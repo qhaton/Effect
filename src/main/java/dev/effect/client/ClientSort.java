@@ -3,6 +3,7 @@ package dev.effect.client;
 import dev.effect.EffectConfig;
 import dev.effect.EffectMod;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.network.chat.Component;
@@ -41,7 +42,8 @@ public final class ClientSort {
         if (!EffectConfig.get().clientSort) {
             return;
         }
-        if (!(minecraft.screen instanceof AbstractContainerScreen<?> screen)
+        Screen current = minecraft.gui.screen();
+        if (!(current instanceof AbstractContainerScreen<?> screen)
                 || screen instanceof CreativeModeInventoryScreen) {
             return;
         }
@@ -51,7 +53,7 @@ public final class ClientSort {
         }
         AbstractContainerMenu menu = screen.getMenu();
         if (!menu.getCarried().isEmpty()) {
-            player.displayClientMessage(Component.literal("[Effect] Put the held stack down first"), true);
+            player.sendOverlayMessage(Component.literal("[Effect] Put the held stack down first"));
             return;
         }
         List<Integer> region = sortRegion(menu);
@@ -88,7 +90,7 @@ public final class ClientSort {
         }
         EffectMod.LOGGER.debug("[Effect] sorted {} slots with {} clicks", region.size(), clicks);
         if (clicks > 0) {
-            player.displayClientMessage(Component.literal("[Effect] Sorted " + region.size() + " slots"), true);
+            player.sendOverlayMessage(Component.literal("[Effect] Sorted " + region.size() + " slots"));
         }
     }
 
