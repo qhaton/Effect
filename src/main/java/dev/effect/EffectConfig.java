@@ -38,6 +38,13 @@ public final class EffectConfig {
     public static final int INTERFACE_FPS_LIMIT = 30;
 
     /**
+     * FPS cap while a screen is open. Default 30 (the fixed value Effect has
+     * always shipped). Set a higher value in effect.json (e.g. 60) for smooth
+     * scrolling and hover animations in menus. Clamped to 30..240 on load.
+     */
+    public int interfaceFpsLimit = INTERFACE_FPS_LIMIT;
+
+    /**
      * c418only-style filter: inside vanilla {@code music.*} events only tracks
      * whose file name contains "c418" survive, so post-1.16 composers never
      * play. Events without any c418 track fall back to a pool collected during
@@ -102,12 +109,18 @@ public final class EffectConfig {
     public boolean cleanMenuBackground = true;
 
     /**
-     * Fog distance multiplier for the atmospheric (overworld) fog: 1.0 is
-     * vanilla, lower values bring the fog wall closer so it is visible.
-     * Default 0.25: the vanilla 1024-block FOG_END_DISTANCE is far beyond any
-     * render distance, so the default render has no visible fog wall at all.
+     * Fog end as a fraction of the render distance (1.0 = at the render edge,
+     * lower = closer). The vanilla fog end is far beyond the view, which is
+     * why no fog was visible. Default 0.9 puts the fog just inside the edge.
      */
-    public float fogDistanceScale = 0.25F;
+    public float fogDistanceScale = 0.9F;
+
+    /**
+     * Schema version written to the file. Files without it predate version 2,
+     * when fogDistanceScale changed meaning (it used to scale the vanilla
+     * 1024-block fog end). Old 0.25 values are migrated to the new default.
+     */
+    public int configVersion = 2;
 
     /** Sort the open container / inventory with the R key (client-side clicks). */
     public boolean clientSort = true;
@@ -236,6 +249,12 @@ public final class EffectConfig {
                     }
                     if (obj.has("fogDistanceScale")) {
                         float scale = obj.get("fogDistanceScale").getAsFloat();
+                        boolean legacy = !obj.has("configVersion");
+                        if (legacy && scale == 0.25F) {
+                            // Old default meant "1024-block fog end * 0.25"; under the new
+                            // meaning it would hide the world. Move it to the new default.
+                            scale = new EffectConfig().fogDistanceScale;
+                        }
                         // Keep the same floor the settings screen editor clamps
                         // to (0.1); lower values from older files stay valid in
                         // the editor path but are clamped there on save.
@@ -254,6 +273,10 @@ public final class EffectConfig {
                     }
                     if (obj.has("cleanMenuChrome")) {
                         cfg.cleanMenuChrome = obj.get("cleanMenuChrome").getAsBoolean();
+                    }
+                    if (obj.has("interfaceFpsLimit")) {
+                        int limit = obj.get("interfaceFpsLimit").getAsInt();
+                        cfg.interfaceFpsLimit = Math.max(INTERFACE_FPS_LIMIT, Math.min(240, limit));
                     }
                     if (obj.has("verticalSectionLimit")) {
                         cfg.verticalSectionLimit = obj.get("verticalSectionLimit").getAsInt();

@@ -7,7 +7,7 @@ solid opaque cell — the renderer only distinguishes occupied vs empty cells
 (alpha < 10 reads as empty), and the texture is used seamlessly modulo its
 size, so edges are wrapped.
 
-Usage: python3 tools/make_clouds.py [seed]
+Usage: python3 tools/make_clouds.py [seed] [clusters]
 Writes src/main/resources/assets/minecraft/textures/environment/clouds.png
 """
 import random
@@ -45,10 +45,13 @@ def wrapped_draw_ellipse(img, bx, by, rw, rh):
 
 def main():
     seed = int(sys.argv[1]) if len(sys.argv) > 1 else 20251224
+    # Cluster count controls coverage. 11 was the original density and read as
+    # too sparse once fog stopped hiding the sky; 24 is the current default.
+    clusters = int(sys.argv[2]) if len(sys.argv) > 2 else 24
     rng = random.Random(seed)
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 
-    for i in range(11):
+    for i in range(clusters):
         cx = rng.randint(14, W - 14)
         cy = rng.randint(14, H - 14)
         blobs = rng.randint(6, 9)

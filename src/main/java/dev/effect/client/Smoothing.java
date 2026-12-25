@@ -13,10 +13,10 @@ public final class Smoothing {
 
     /** Time constant of the fog and sky colour blend (about 0.08 per frame at 60 FPS). */
     public static final double TAU_COLOR = 0.2;
-    /** Time constant of scroll and hover animations (about 0.3 per frame at 60 FPS). */
-    public static final double TAU_UI = 0.05;
-    /** Time constant of the settings list scroll (about 0.35 per frame at 60 FPS). */
-    public static final double TAU_LIST = 0.035;
+    /** Time constant of scroll and hover animations. Softer than the old 0.3-per-frame steps. */
+    public static final double TAU_UI = 0.08;
+    /** Time constant of the settings list scroll. */
+    public static final double TAU_LIST = 0.07;
 
     private static final double DEFAULT_STEP_SECONDS = 1.0 / 60.0;
     /** Longer gaps (window dragged, game paused) are clamped so values do not jump. */

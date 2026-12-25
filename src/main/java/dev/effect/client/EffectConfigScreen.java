@@ -38,7 +38,7 @@ public class EffectConfigScreen extends VideoSettingsScreen {
     private final Screen parentScreen;
     /** Bit set of settings that are baked into chunk meshes, taken when the screen opened. */
     private final int bakedAtOpen;
-    private final Map<Tab, EffectButton> tabButtons = new EnumMap<>(Tab.class);
+    private final Map<Tab, EffectTabButton> tabButtons = new EnumMap<>(Tab.class);
     private Tab currentTab = Tab.GENERAL;
     private EditBox searchBox;
     private String searchQuery = "";
@@ -88,23 +88,17 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         this.effect$header = header;
         header.addChild(new StringWidget(this.title, this.font), LayoutSettings::alignHorizontallyCenter);
 
-        // Two rows of buttons (3 + 2): a single row of five overflows the
-        // minimum scaled width (320px) and cuts off the rightmost tabs.
-        Tab[][] rows = {
-                {Tab.GENERAL, Tab.QUALITY, Tab.PHYSICS_SHADOWS},
-                {Tab.EFFECT, Tab.ADVANCED}
-        };
-        for (Tab[] row : rows) {
-            LinearLayout tabs = LinearLayout.horizontal().spacing(4);
-            for (Tab tab : row) {
-                EffectButton button = new EffectButton(
-                        0, 0, 100, 20, Component.literal(tab.label), pressed -> this.selectTab(tab)
-                );
-                this.tabButtons.put(tab, button);
-                tabs.addChild(button);
-            }
-            header.addChild(tabs, LayoutSettings::alignHorizontallyCenter);
+        // One flat row of text tabs. Equal widths, capped so they stay readable on wide screens.
+        int tabWidth = Math.max(64, Math.min(120, (this.width - 40) / Tab.values().length));
+        LinearLayout tabs = LinearLayout.horizontal().spacing(0);
+        for (Tab tab : Tab.values()) {
+            EffectTabButton button = new EffectTabButton(
+                    0, 0, tabWidth, 24, tab.label, pressed -> this.selectTab(tab)
+            );
+            this.tabButtons.put(tab, button);
+            tabs.addChild(button);
         }
+        header.addChild(tabs, LayoutSettings::alignHorizontallyCenter);
 
         this.searchBox = new EditBox(this.font, 0, 0, 200, 18, Component.literal("Search options"));
         this.searchBox.setHint(Component.literal("Search options..."));
@@ -289,7 +283,7 @@ public class EffectConfigScreen extends VideoSettingsScreen {
      */
     private void addEffectOptions() {
         this.addNumeric(
-                "Fog distance (lower = fog closer)", cfg().fogDistanceScale, 0.1, 1.0, false,
+                "Fog end (fraction of render distance)", cfg().fogDistanceScale, 0.1, 1.0, false,
                 value -> cfg().fogDistanceScale = value.floatValue()
         );
         this.addInfo("Scales the overworld fog end distance; 1.0 is vanilla.");
@@ -624,7 +618,7 @@ public class EffectConfigScreen extends VideoSettingsScreen {
     }
 
     private void updateTabButtons() {
-        for (Map.Entry<Tab, EffectButton> entry : this.tabButtons.entrySet()) {
+        for (Map.Entry<Tab, EffectTabButton> entry : this.tabButtons.entrySet()) {
             Tab tab = entry.getKey();
             entry.getValue().setSelected(tab == this.currentTab);
         }

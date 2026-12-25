@@ -25,7 +25,7 @@ public abstract class InterfaceFpsLimitMixin {
         if (minecraft == null || minecraft.gui.screen() == null) {
             return;
         }
-        int interfaceLimit = EffectConfig.INTERFACE_FPS_LIMIT;
+        int interfaceLimit = EffectConfig.get().interfaceFpsLimit;
         int vanillaLimit = cir.getReturnValueI();
         if (vanillaLimit <= 0 || vanillaLimit >= 260 || vanillaLimit > interfaceLimit) {
             cir.setReturnValue(interfaceLimit);
