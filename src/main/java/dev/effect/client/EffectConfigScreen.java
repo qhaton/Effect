@@ -495,18 +495,6 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         super.removed();
     }
 
-    @Override
-    public void extractTransparentBackground(GuiGraphicsExtractor graphics) {
-        // Low-alpha neutral dim: the menu blur stays clearly visible behind
-        // the screen (a solid dark overlay would hide it) and no blue tint.
-        graphics.fillGradient(0, 0, this.width, this.height, 0x59000000, 0x8C000000);
-    }
-
-    @Override
-    public void extractMenuBackground(GuiGraphicsExtractor graphics) {
-        graphics.fill(0, 0, this.width, this.height, 0xE0141416);
-    }
-
     private enum Tab {
         GENERAL("General"),
         QUALITY("Quality"),

@@ -34,7 +34,7 @@ import java.util.function.Predicate;
  * OptiFine/Continuity "emissive" approach ( researched from Continuity's
  * 26.2 sources): for every ore quad an extra overlay quad is emitted that
  * uses a mask sprite (mineral pixels only, shipped in
- * assets/effect/textures/effectglow/) rendered on the cutout layer with the
+ * assets/minecraft/textures/effectglow/) rendered on the cutout layer with the
  * emissive full-bright flag; the stone pixels of the mask are transparent so
  * only the mineral chunks light up.
  *
@@ -57,7 +57,7 @@ public final class OreGlowModels {
             "deepslate_diamond_ore", "deepslate_emerald_ore",
             "nether_gold_ore", "nether_quartz_ore");
 
-    private static final Identifier MASK_PREFIX = Identifier.fromNamespaceAndPath("effect", "effectglow/");
+    private static final Identifier MASK_PREFIX = Identifier.fromNamespaceAndPath("minecraft", "effectglow/");
     private static int wrappedModels;
 
     private OreGlowModels() {

@@ -43,9 +43,8 @@ public final class EffectOptionsList extends OptionsList {
 
     @Override
     protected void extractListBackground(GuiGraphicsExtractor graphics) {
-        // Light tint only: the blurred world behind the screen must stay
-        // visible (the old 91%-opaque fill looked like a black menu).
-        graphics.fill(this.getX(), this.getY(), this.getRight(), this.getBottom(), 0x50101418);
+        // Fully transparent: the blurred world behind the screen stays
+        // visible (any dark fill looked like a black menu).
     }
 
     @Override
