@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
 /**
- * Ksyxis (MIT, VidTu/Ksyxis): new worlds get a fake minimum loading delay
+ * New worlds get a fake minimum loading delay
  * ({@code LevelLoadTracker(500L)} inside {@code doWorldLoad}). Zeroing the
  * constant removes the artificial half-second wait — the tracker itself and
  * the loading screen keep working with a 0 ms minimum.

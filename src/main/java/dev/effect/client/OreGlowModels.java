@@ -31,8 +31,7 @@ import java.util.function.Predicate;
 /**
  * Glowing ore minerals (user request): only the mineral chunks INSIDE the
  * ore texture glow, the stone around them stays lit normally. This is the
- * OptiFine/Continuity "emissive" approach ( researched from Continuity's
- * 26.2 sources): for every ore quad an extra overlay quad is emitted that
+ * Emissive-overlay approach (Effect's own implementation): for every ore quad an extra overlay quad is emitted that
  * uses a mask sprite (mineral pixels only, shipped in
  * assets/minecraft/textures/effectglow/) rendered on the cutout layer with the
  * emissive full-bright flag; the stone pixels of the mask are transparent so
@@ -43,8 +42,7 @@ import java.util.function.Predicate;
  * tools/make_ore_masks.py. The mask sprites join the block atlas through
  * assets/minecraft/atlases/blocks.json (vanilla merges atlas JSONs from all
  * namespaces; the atlas JSON and the mask textures both live under the
- * minecraft namespace). Overlay emission follows Continuity's
- * EmissiveBlockStateModel:
+ * minecraft namespace). Overlay emission:
  * a scratch {@link MutableMesh} collects copies of ore quads during the
  * transform, then outputs them after the wrapped model finished.
  */
@@ -78,7 +76,7 @@ public final class OreGlowModels {
                     }
                     return new OreBlockStateModel(model);
                 }));
-        EffectMod.LOGGER.debug("[Effect] ores: emissive wrapper registered (Continuity-style masks)");
+        EffectMod.LOGGER.debug("[Effect] ores: emissive wrapper registered (mask overlay)");
     }
 
     static final class OreBlockStateModel extends WrapperBlockStateModel {

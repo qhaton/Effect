@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * ItemPhysic-style item physics (own implementation, MIT-inspired behaviour):
+ * Flat grounded items (own implementation):
  * grounded items lie flat on the floor (the card is rotated a quarter turn
  * around X after the vanilla yaw spin, bobbing is suppressed), stack copies
  * spread sideways instead of upward, and airborne items tumble around X in

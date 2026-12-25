@@ -403,7 +403,7 @@ public class EffectConfigScreen extends VideoSettingsScreen {
                 value -> cfg().fastLanguageSwitch = value
         );
         this.addToggle(
-                "Background save on quit (FastQuit)",
+                "Background save on quit",
                 () -> cfg().fastQuit,
                 value -> cfg().fastQuit = value
         );

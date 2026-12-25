@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * FastQuit (MIT, contariaa/FastQuit): returning to the menu no longer waits
+ * Returning to the menu no longer waits
  * for the single-player server to finish saving. {@code disconnect} already
  * calls {@code server.halt(false)} before checking {@code isShutdown()} —
  * the redirect pretends the server is down, so the blocking

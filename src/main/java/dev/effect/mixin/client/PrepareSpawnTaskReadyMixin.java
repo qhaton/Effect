@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
 /**
- * Ksyxis (MIT, VidTu/Ksyxis) — companions of the join-area shrink in
+ * Companions of the join-area shrink in
  * PrepareSpawnTaskPreparingMixin, same radius (1):
  * <ul>
  *   <li>{@code Ready.keepAlive} keeps re-adding the spawn ticket during the

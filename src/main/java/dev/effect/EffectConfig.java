@@ -67,14 +67,14 @@ public final class EffectConfig {
     /** Apply language changes without a full resource-pack reload. */
     public boolean fastLanguageSwitch = true;
 
-    /** Skip the fake world-creation delay and the 7x7 join-area wait (Ksyxis). */
+    /** Skip the fake world-creation delay and the 7x7 join-area wait . */
     public boolean fastWorldJoin = true;
 
-    /** Save single-player worlds in the background when returning to the menu (FastQuit). */
+    /** Save single-player worlds in the background when returning to the menu . */
     public boolean fastQuit = true;
 
     /**
-     * LambDynamicLights-style lighting: dropped/held light-emitting blocks
+     * Dynamic lighting: dropped/held light-emitting blocks
      * light nearby blocks (range 7.75, throttled section rebuilds).
      */
     public boolean dynamicLights = false;

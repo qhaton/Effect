@@ -22,14 +22,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * that edge is cropped away — two adjacent glass blocks lose the border
  * between them while outer edges keep their outline.
  *
- * <p>This is applied through the SAME mechanism Continuity uses for resource
- * packs on 26.2: fabric's renderer API. The old approach wrapped vanilla's
+ * <p>This is applied through fabric's renderer API. The old approach wrapped vanilla's
  * {@code ModelBlockRenderer.putQuadWithTint}, but fabric-api redirects that
  * call away entirely (its SectionCompilerMixin routes chunk block rendering
  * through AltModelBlockRenderer + QuadEmitter), so vanilla hooks here are
  * dead code. Inside the fabric pipeline the wrapped model pushes a
  * {@code QuadTransform} during {@code emitQuads}, which is exactly what
- * Continuity's CtmBlockStateModel does.
+ * the wrapper model does.
  *
  * <p>UV axes per face follow vanilla {@code FaceBakery.defaultFaceUV} (the
  * directions in {@link #EDGE_NEIGHBORS}); quad UVs are atlas-space values

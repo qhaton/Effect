@@ -22,7 +22,7 @@ public class EffectModClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        // Connected glass: fabric model wrapper (Continuity-style) - see
+        // Connected glass: fabric model wrapper - see
         // ConnectedGlassModels for why this must NOT be a ModelBlockRenderer
         // hook (fabric-api redirects the vanilla tessellation away).
         ConnectedGlassModels.init();

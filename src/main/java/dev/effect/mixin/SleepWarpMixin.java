@@ -15,112 +15,101 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Optional;
 
 /**
- * Server-side, off by default ({@code sleepWarp} in config). While every sleeper is deep enough, time
- * advances gradually instead of snapping straight to the wake-up marker.
- * Vanilla leaps to {@code WAKE_UP_FROM_SLEEP} in one frame and wakes everyone;
- * this redirects that leap: {@link ServerClockManager#moveToTimeMarker} is
- * replaced with {@code addTicks(clock, STEP)} per frame — when one step
- * would overshoot the marker, the clock leaps to it exactly so the wake-up
- * lands on the correct tick. The wake-up and weather-reset calls are skipped
- * while the warp is in progress and run on the final frame.
+ * Server-side, off by default ({@code sleepWarp} in the config).
  *
- * <p>Only the time acceleration is reproduced: the warp does not simulate
- * mob/block ticks per frame (that is the expensive "world-simulation" mode
- * SleepWarp exposes as a separate option, beyond what Effect does).</p>
+ * <p>Vanilla jumps the clock straight to the next wake-up marker in one tick
+ * and wakes everybody. While every sleeper is in deep sleep, this mixin walks
+ * the clock forward in fixed steps instead, and holds the wake-up until the
+ * clock reaches the marker. Only the clock moves: mobs and blocks still tick
+ * normally, so the cost per tick does not change.</p>
+ *
+ * <p>Implementation: three hooks. The marker jump in {@code tick} becomes a
+ * fixed step; the wake-up is cancelled while the marker has not been reached;
+ * the weather reset runs only on the final tick.</p>
  */
 @Mixin(ServerLevel.class)
 public abstract class SleepWarpMixin {
 
-    /** Extra ticks of time per game tick while warping. */
+    /** Clock ticks added per server tick while warping. */
     @Unique
-    private static final int EFFECT_SLEEP_WARP_STEP = 50;
+    private static final int EFFECT_WARP_STEP_TICKS = 50;
 
     @Shadow
     private SleepStatus sleepStatus;
 
+    /** True when the warp gate is open this tick: sleep threshold reached and everyone deep asleep. */
     @Unique
-    private boolean effect$sleepWarpActive(ServerLevel self) {
-        EffectConfig cfg = EffectConfig.get();
-        if (!cfg.sleepWarp) {
+    private boolean effect$warpGateOpen(ServerLevel level) {
+        if (!EffectConfig.get().sleepWarp) {
             return false;
         }
-        int percentage = self.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.PLAYERS_SLEEPING_PERCENTAGE);
-        // Re-derive the same gate vanilla uses for this frame so the
-        // redirects below can decide without knowing control flow.
-        return sleepStatus.areEnoughSleeping(percentage)
-            && sleepStatus.areEnoughDeepSleeping(percentage, self.players());
+        int percentage = level.getGameRules().get(
+                net.minecraft.world.level.gamerules.GameRules.PLAYERS_SLEEPING_PERCENTAGE);
+        return this.sleepStatus.areEnoughSleeping(percentage)
+                && this.sleepStatus.areEnoughDeepSleeping(percentage, level.players());
     }
 
+    /** The next day-cycle boundary at or after {@code now}, or -1 if the timeline is unknown. */
     @Unique
-    private long effect$wakeMarkerTarget(ServerLevel self, long current) {
-        Optional<Reference<Timeline>> dayOpt = self.registryAccess().get(Timelines.OVERWORLD_DAY);
-        if (dayOpt.isEmpty()) {
+    private static long effect$nextBoundary(ServerLevel level, long now) {
+        Optional<Reference<Timeline>> day = level.registryAccess().get(Timelines.OVERWORLD_DAY);
+        if (day.isEmpty()) {
             return -1L;
         }
-        Optional<Integer> periodOpt = dayOpt.get().value().periodTicks();
-        if (periodOpt.isEmpty()) {
+        Optional<Integer> period = day.get().value().periodTicks();
+        if (period.isEmpty()) {
             return -1L;
         }
-        long period = periodOpt.get();
-        if (current % period == 0L) {
-            return current;
-        }
-        return (current / period + 1L) * period;
+        long length = period.get();
+        long remainder = now % length;
+        return remainder == 0L ? now : now - remainder + length;
     }
 
+    /** True once the clock is within one step of the boundary (or the boundary cannot be computed). */
     @Unique
-    private boolean effect$isAtWakeMarker(ServerLevel self) {
-        Optional<Holder<WorldClock>> defaultClock = self.dimensionType().defaultClock();
-        if (defaultClock.isEmpty()) {
+    private static boolean effect$boundaryReached(ServerLevel level) {
+        Optional<Holder<WorldClock>> clock = level.dimensionType().defaultClock();
+        if (clock.isEmpty()) {
             return true;
         }
-        long total = self.clockManager().getTotalTicks(defaultClock.get());
-        long target = effect$wakeMarkerTarget(self, total);
-        return target >= 0L && total >= target - 1;
+        long now = level.clockManager().getTotalTicks(clock.get());
+        long boundary = effect$nextBoundary(level, now);
+        return boundary < 0L || now >= boundary - 1;
     }
 
     @Redirect(
             method = "tick",
             require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/clock/ServerClockManager;moveToTimeMarker(Lnet/minecraft/core/Holder;Lnet/minecraft/resources/ResourceKey;)Z")
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/world/clock/ServerClockManager;moveToTimeMarker(Lnet/minecraft/core/Holder;Lnet/minecraft/resources/ResourceKey;)Z")
     )
-    private boolean effect$warpAdvance(ServerClockManager clockManager, Holder<WorldClock> clock, ResourceKey<ClockTimeMarker> markerId) {
-        ServerLevel self = (ServerLevel) (Object) this;
-        if (!effect$sleepWarpActive(self)) {
-            return clockManager.moveToTimeMarker(clock, markerId);
+    private boolean effect$stepClockDuringWarp(ServerClockManager clocks, Holder<WorldClock> clock,
+                                               ResourceKey<ClockTimeMarker> marker) {
+        ServerLevel level = (ServerLevel) (Object) this;
+        if (!effect$warpGateOpen(level)) {
+            return clocks.moveToTimeMarker(clock, marker);
         }
-        long current = clockManager.getTotalTicks(clock);
-        long target = effect$wakeMarkerTarget(self, current);
-        // No timeline info: fall back to the vanilla leap.
-        if (target < 0L) {
-            return clockManager.moveToTimeMarker(clock, markerId);
+        long now = clocks.getTotalTicks(clock);
+        long boundary = effect$nextBoundary(level, now);
+        if (boundary < 0L || boundary - now <= EFFECT_WARP_STEP_TICKS) {
+            // Last step: land on the marker exactly so the wake-up uses the right tick.
+            return clocks.moveToTimeMarker(clock, marker);
         }
-        // If one step would overshoot the marker, land on it exactly.
-        if (target - current <= EFFECT_SLEEP_WARP_STEP) {
-            return clockManager.moveToTimeMarker(clock, markerId);
-        }
-        clockManager.addTicks(clock, EFFECT_SLEEP_WARP_STEP);
+        clocks.addTicks(clock, EFFECT_WARP_STEP_TICKS);
         return true;
     }
 
-    @Inject(
-            method = "wakeUpAllPlayers",
-            at = @At("HEAD"),
-            cancellable = true,
-            require = 0
-    )
-    private void effect$warpWake(CallbackInfo ci) {
-        ServerLevel self = (ServerLevel) (Object) this;
-        if (effect$sleepWarpActive(self) && !effect$isAtWakeMarker(self)) {
-            // Warp in progress: skip the wake-up so everyone stays asleep
-            // until the clock lands on the marker.
+    @Inject(method = "wakeUpAllPlayers", at = @At("HEAD"), cancellable = true, require = 0)
+    private void effect$holdWakeUpDuringWarp(CallbackInfo ci) {
+        ServerLevel level = (ServerLevel) (Object) this;
+        if (effect$warpGateOpen(level) && !effect$boundaryReached(level)) {
             ci.cancel();
         }
     }
@@ -130,13 +119,9 @@ public abstract class SleepWarpMixin {
             require = 0,
             at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;resetWeatherCycle()V")
     )
-    private void effect$warpWeather(ServerLevel self) {
-        if (!effect$sleepWarpActive(self)) {
-            self.resetWeatherCycle();
-            return;
-        }
-        if (effect$isAtWakeMarker(self)) {
-            self.resetWeatherCycle();
+    private void effect$resetWeatherOnFinalStep(ServerLevel level) {
+        if (!effect$warpGateOpen(level) || effect$boundaryReached(level)) {
+            level.resetWeatherCycle();
         }
     }
 }

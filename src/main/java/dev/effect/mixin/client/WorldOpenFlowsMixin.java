@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * FastQuit companion: if the player reopens a world while its save is still
+ * Companion of the background save: if the player reopens a world while its save is still
  * running in the background, wait for that save first — with the same
  * "Saving world" screen and frame loop vanilla {@code disconnect} uses —
  * instead of letting the world-open flow trip over the locked session.

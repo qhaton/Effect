@@ -20,9 +20,8 @@ import java.util.function.Predicate;
 
 /**
  * Registers the connected-glass model wrapper through fabric's model-loading
- * API — the exact mechanism Continuity uses on 26.2 (its
- * {@code ModelWrappingHandler} wraps baked block-state models in the
- * {@code wrap_last} phase, where connected textures are supposed to run).
+ * API. The wrapper runs in the {@code wrap_last} phase, where connected
+ * textures are applied to the baked block-state models.
  *
  * <p>Why this replaces the old ModelBlockRenderer hook: fabric-api's
  * SectionCompilerMixin redirects the vanilla
@@ -32,8 +31,7 @@ import java.util.function.Predicate;
  * the fabric pipeline itself: during {@code emitQuads} it pushes a
  * {@code QuadTransform} that crops frame edges between same-glass blocks.
  *
- * <p>{@code createGeometryKey} returns {@code null} (like Continuity's
- * CtmBlockStateModel): the geometry now depends on block NEIGHBOURS, so
+ * <p>{@code createGeometryKey} returns {@code null}: the geometry now depends on block NEIGHBOURS, so
  * baked meshes must not be cached across positions.
  */
 public final class ConnectedGlassModels {

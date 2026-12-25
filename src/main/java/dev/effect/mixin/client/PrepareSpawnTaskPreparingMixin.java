@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
 /**
- * Ksyxis (MIT, VidTu/Ksyxis) — shrink the join-area preload: the ticket
+ * Shrink the join-area preload: the ticket
  * radius in {@code PrepareSpawnTask$Preparing}'s chunk-load lambda drops
  * from 3 (7x7 = 49 chunks) to 1 (3x3 = 9 chunks), so joining preloads far
  * fewer chunks while the spawn area itself stays fully loaded.

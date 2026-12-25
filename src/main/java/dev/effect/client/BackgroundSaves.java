@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Bookkeeping for FastQuit-style background world saves: single-player
+ * Bookkeeping for background world saves: single-player
  * servers that were told to keep saving after the client returned to the
  * menu. Shared by the disconnect hook (registration), the world-open hook
  * (wait before reopening) and the shutdown hooks (never exit mid-save).
@@ -25,7 +25,7 @@ public final class BackgroundSaves {
 
     public static void register(IntegratedServer server) {
         SAVING.add(server);
-        // FastQuit's default background priority: saving continues, but the
+        // Default background priority: saving continues, but the
         // menu/next world get the CPU first.
         try {
             server.getRunningThread().setPriority(2);
@@ -70,7 +70,7 @@ public final class BackgroundSaves {
 
     /**
      * Blocking wait without rendering — used on shutdown/crash paths where
-     * the frame loop is already going away. Mirrors FastQuit's exit().
+     * the frame loop is already going away. Mirrors the normal exit path.
      */
     public static void joinAll() {
         for (IntegratedServer server : SAVING) {

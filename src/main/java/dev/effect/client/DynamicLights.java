@@ -19,12 +19,11 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * LambDynamicLights-style dynamic lighting (own implementation): dropped
+ * Dynamic lighting (own implementation): dropped
  * light-emitting blocks and lit items held by entities light up the
  * surrounding blocks.
  *
- * <p>Algorithm follows the LambDynamicLights HOW_DOES_IT_WORK notes: each
- * source contributes {@code luminance * (1 - distance / 7.75)} (7.75 keeps
+ * <p>Falloff model: each source contributes {@code luminance * (1 - distance / 7.75)} (7.75 keeps
  * the affected span inside 8 blocks), contributions are max-merged and
  * clamped to 0..15, then folded into the block half of the packed light
  * coordinate by the LevelRenderer mixin.
@@ -34,11 +33,11 @@ import java.util.Set;
  * snapshot). When a source moves by a block or disappears, the sections
  * within its lit radius are marked dirty so the affected meshes rebuild —
  * throttled to one rebuild per source per 100 ms (the "FAST" rebuild mode
- * idea from LambDynamicLights).
+ * idea).
  */
 public final class DynamicLights {
 
-    /** Light range used by LambDynamicLights: 7.75 blocks. */
+    /** Light range: 7.75 blocks. */
     private static final double RANGE = 7.75;
     private static final double RANGE_SQ = RANGE * RANGE;
     /** Minimum ms between section-dirty marks for one moving source. */
