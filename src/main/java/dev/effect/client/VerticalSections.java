@@ -54,7 +54,7 @@ public final class VerticalSections {
     }
 
     private static boolean isOutsideBand(RenderSection section, double bandTop, double bandBottom) {
-        int originY = (int) Math.round(section.getRenderOrigin().y());
+        int originY = section.getRenderOrigin().getY();
         return originY >= bandTop || originY + 16 <= bandBottom;
     }
 }
