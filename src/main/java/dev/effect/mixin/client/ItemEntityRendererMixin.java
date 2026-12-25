@@ -68,7 +68,9 @@ public class ItemEntityRendererMixin {
         }
     }
 
-    @Redirect(method = "submitMultipleFromCount", at = @At(value = "INVOKE",
+    // Pinned to the 6-arg (AABB) overload: the 5-arg overload is a delegate
+    // with no translate calls, and name-only matching would fail it first.
+    @Redirect(method = "submitMultipleFromCount(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/ItemClusterRenderState;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/phys/AABB;)V", at = @At(value = "INVOKE",
             target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V"))
     private static void effect$flatSpread(PoseStack pose, float x, float y, float z, @Local ItemClusterRenderState state) {
         if (x == 0.0F && y == 0.0F && z != 0.0F
