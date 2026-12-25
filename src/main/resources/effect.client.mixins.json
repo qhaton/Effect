@@ -21,7 +21,6 @@
     "LevelRendererMixin",
     "LightCoordsUtilMixin",
     "MinecraftTelemetryMixin",
-    "ModelBlockRendererMixin",
     "ParticleLimitMixin",
     "PauseScreenMixin",
     "SelectWorldScreenMixin",

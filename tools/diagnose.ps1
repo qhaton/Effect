@@ -241,7 +241,6 @@ Probe-Exists 'dev.effect.mixin.client.EntityRenderCullMixin'
 Probe-Exists 'dev.effect.mixin.client.EffectOptionsScreenMixin'
 Probe-Exists 'dev.effect.mixin.client.FluidRendererMixin'
 Probe-Exists 'dev.effect.mixin.client.BlockBehaviourMixin'
-Probe-Exists 'dev.effect.mixin.client.ModelBlockRendererMixin'
 Probe-Exists 'dev.effect.mixin.client.LevelRendererMixin'
 Probe-Exists 'dev.effect.client.ConnectedGlass'
 Probe-Exists 'dev.effect.client.EffectModMenu'
@@ -264,7 +263,11 @@ Probe-Bytecode "fluid tesselate entry" 'net.minecraft.client.renderer.block.Flui
 Probe-Bytecode "water tint call (transparent water)" 'net.minecraft.client.renderer.block.FluidRenderer' 'colorInWorld:'
 Probe-Bytecode "skipRendering hook (connected glass)" 'net.minecraft.world.level.block.state.BlockBehaviour' 'skipRendering:'
 Probe-Bytecode "shouldRenderFace caller" 'net.minecraft.world.level.block.Block' 'shouldRenderFace:'
-Probe-Bytecode "quad output call sites (CTM)" 'net.minecraft.client.renderer.block.ModelBlockRenderer' 'putQuadWithTint:'
+Probe "connected glass wrapper registration" 'dev.effect.client.ConnectedGlassModels' 'modifyBlockModelAfterBake'
+Probe "connected glass transform (UV crop)" 'dev.effect.client.ConnectedGlass' 'transformQuad'
+Probe-Bytecode "fabric renderer redirect (why vanilla hooks are dead)" 'net.minecraft.client.renderer.chunk.SectionCompiler' 'AltModelBlockRenderer'
+Probe "fabric QuadTransform API" 'net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadTransform' 'transform'
+Probe "fabric wrapper base" 'net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBlockStateModel' 'emitQuads'
 Probe "baked-quad UV packing" 'net.minecraft.client.model.geom.builders.UVPair' 'pack|unpack'
 Probe "sprite UV mapping (0..1 local)" 'net.minecraft.client.renderer.texture.TextureAtlasSprite' 'getU|getV'
 Probe-Bytecode "draw prep call site (vertical limit)" 'net.minecraft.client.renderer.LevelRenderer' 'prepareChunkRenders:'
@@ -416,7 +419,8 @@ if($installed.Count -gt 0){
       $zip = [System.IO.Compression.ZipFile]::OpenRead($j.FullName)
       function Get-EntryText($zip,$name){ $e = $zip.GetEntry($name); if($e){ $r2 = New-Object System.IO.StreamReader($e.Open()); $t = $r2.ReadToEnd(); $r2.Dispose(); $t } else { $null } }
       $cg = Get-EntryText $zip 'dev/effect/client/ConnectedGlass.class'
-      W ("  per-edge glass marker (EDGE_NEIGHBORS) : " + ($cg -ne $null -and $cg.Contains('EDGE_NEIGHBORS')))
+      W ("  glass transform marker (transformQuad) : " + ($cg -ne $null -and $cg.Contains('transformQuad')))
+      W ("  glass wrapper class present            : " + [bool]($names -contains 'dev/effect/client/ConnectedGlassModels$GlassBlockStateModel.class'))
       $gg = Get-EntryText $zip 'dev/effect/mixin/client/GuiGraphicsExtractorMixin.class'
       W ("  small-crosshair marker (hud/crosshair) : " + ($gg -ne $null -and $gg.Contains('hud/crosshair')))
       $mjson = Get-EntryText $zip 'effect.client.mixins.json'

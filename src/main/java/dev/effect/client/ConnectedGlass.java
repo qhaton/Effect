@@ -2,10 +2,10 @@ package dev.effect.client;
 
 import dev.effect.EffectConfig;
 import dev.effect.EffectMod;
-import net.minecraft.client.model.geom.builders.UVPair;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
+import net.fabricmc.fabric.api.client.renderer.v1.sprite.SpriteFinder;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -19,30 +19,26 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Connected-glass texturing (CTM): for every edge of a glass face, if the
  * neighbouring block ACROSS THAT EDGE is the same glass, the frame line on
- * that edge is cropped away — so two adjacent glass blocks lose the border
- * between them while outer edges keep their outline. UV ranges are remapped
- * per axis (still an affine map, so the interior texture stays inside the
- * sprite).
+ * that edge is cropped away — two adjacent glass blocks lose the border
+ * between them while outer edges keep their outline.
  *
- * <p>Axis orientation per face follows vanilla
- * {@code FaceBakery.defaultFaceUV} (model UV units /16, full-cube glass
- * models have no UV rotation):
- * u=0/u=1 and v=0/v=1 face the directions listed in
- * {@link #EDGE_NEIGHBORS}. Vanilla bakes UVs as
- * {@code sprite.getU(local)} with a normalized 0..1 argument (verified:
- * {@code getU(offset) = u0 + (u1-u0) * offset}), i.e. atlas coordinates —
- * the remap below works in atlas space via the sprite getters. Panes
- * (glass/stained panes, iron bars) use sub-UV quads, so they keep the
- * simpler whole-crop rule: connected horizontally on any side -> all four
- * edges cropped. Quads are shared between chunk builds and threads: this
- * class never mutates them, it only returns copies.
+ * <p>This is applied through the SAME mechanism Continuity uses for resource
+ * packs on 26.2: fabric's renderer API. The old approach wrapped vanilla's
+ * {@code ModelBlockRenderer.putQuadWithTint}, but fabric-api redirects that
+ * call away entirely (its SectionCompilerMixin routes chunk block rendering
+ * through AltModelBlockRenderer + QuadEmitter), so vanilla hooks here are
+ * dead code. Inside the fabric pipeline the wrapped model pushes a
+ * {@code QuadTransform} during {@code emitQuads}, which is exactly what
+ * Continuity's CtmBlockStateModel does.
  *
- * <p>Glass detection uses registry NAMES (glass / tinted_glass /
- * *_stained_glass / *_glass_pane / iron_bars), not class instanceof checks:
- * block class hierarchies differ between mappings and forks, while registry
- * names are stable everywhere. The first few decisions of every session are
- * logged so the log alone shows where a problem sits (see
- * tools/diagnose.ps1 section 15 for the registration ground truth).
+ * <p>UV axes per face follow vanilla {@code FaceBakery.defaultFaceUV} (the
+ * directions in {@link #EDGE_NEIGHBORS}); quad UVs are atlas-space values
+ * baked via {@code sprite.getU(local)} with a normalized 0..1 argument.
+ * Glass detection uses registry NAMES (glass / tinted_glass /
+ * *_stained_glass), stable across mappings and forks. Panes and bars are
+ * intentionally left vanilla: their sub-UV quads would need their own tile
+ * logic. The first decisions of a session are logged so latest.log alone
+ * shows where a problem sits.
  */
 public final class ConnectedGlass {
 
@@ -62,7 +58,7 @@ public final class ConnectedGlass {
             Direction.EAST, new Direction[]{Direction.SOUTH, Direction.NORTH, Direction.UP, Direction.DOWN}
     );
 
-    /** 0 = full-cube glass, 1 = pane/bars, -1 = not glass-like. Cached per block. */
+    /** 0 = full-cube glass, 1 = pane/bars (not wrapped), -1 = not glass-like. Cached per block. */
     private static final Map<Block, Integer> GLASS_KINDS = new ConcurrentHashMap<>();
 
     private static int debugLines;
@@ -97,59 +93,29 @@ public final class ConnectedGlass {
     }
 
     /**
-     * Returns a frame-cropped copy of {@code quad} when the face's edges
-     * touch same-block glass; otherwise the quad is returned unchanged.
+     * Fabric {@code QuadTransform} body: crops the frame from every edge of
+     * the quad that touches same-glass neighbours. Always returns
+     * {@code true} (keep the quad); only texture coordinates change.
      */
-    public static BakedQuad cropIfSurrounded(BakedQuad quad, BlockAndTintGetter level, BlockState state, BlockPos pos) {
+    public static boolean transformQuad(MutableQuadView quad, SpriteFinder finder, BlockAndTintGetter level,
+                                        BlockPos pos, BlockState state) {
         Block block = state.getBlock();
-        int kind = glassKind(block);
-        if (!EffectConfig.get().connectedGlass || kind < 0) {
-            if (kind < 0) {
-                String path = pathOf(block);
-                if (path.contains("glass") || path.equals("iron_bars")) {
-                    debug("SKIP kind=-1 " + path + " dir=" + quad.direction()
-                            + " at " + pos.getX() + "," + pos.getY() + "," + pos.getZ());
-                }
-            }
-            return quad;
+        if (glassKind(block) != 0) {
+            return true;
         }
-        boolean pane = kind == 1;
-        boolean cropU0;
-        boolean cropU1;
-        boolean cropV0;
-        boolean cropV1;
-        if (pane) {
-            boolean connected = false;
-            for (Direction direction : Direction.Plane.HORIZONTAL) {
-                if (level.getBlockState(pos.relative(direction)).is(block)) {
-                    connected = true;
-                    break;
-                }
-            }
-            if (!connected) {
-                return quad;
-            }
-            cropU0 = cropU1 = cropV0 = cropV1 = true;
-        } else {
-            Direction[] edges = EDGE_NEIGHBORS.get(quad.direction());
-            if (edges == null) {
-                debug("SKIP no edges table for dir=" + quad.direction() + " " + pathOf(block));
-                return quad;
-            }
-            cropU0 = level.getBlockState(pos.relative(edges[0])).is(block);
-            cropU1 = level.getBlockState(pos.relative(edges[1])).is(block);
-            cropV0 = level.getBlockState(pos.relative(edges[2])).is(block);
-            cropV1 = level.getBlockState(pos.relative(edges[3])).is(block);
-            if (!cropU0 && !cropU1 && !cropV0 && !cropV1) {
-                debug("LONELY " + pathOf(block) + " dir=" + quad.direction()
-                        + " at " + pos.getX() + "," + pos.getY() + "," + pos.getZ());
-                return quad;
-            }
+        Direction face = quad.nominalFace();
+        Direction[] edges = EDGE_NEIGHBORS.get(face);
+        if (edges == null) {
+            return true;
         }
-        debug("CROP " + pathOf(block) + " dir=" + quad.direction()
-                + " crops(u0,u1,v0,v1)=" + cropU0 + "," + cropU1 + "," + cropV0 + "," + cropV1
-                + " at " + pos.getX() + "," + pos.getY() + "," + pos.getZ());
-        TextureAtlasSprite sprite = quad.materialInfo().sprite();
+        boolean cropU0 = level.getBlockState(pos.relative(edges[0])).is(block);
+        boolean cropU1 = level.getBlockState(pos.relative(edges[1])).is(block);
+        boolean cropV0 = level.getBlockState(pos.relative(edges[2])).is(block);
+        boolean cropV1 = level.getBlockState(pos.relative(edges[3])).is(block);
+        if (!cropU0 && !cropU1 && !cropV0 && !cropV1) {
+            return true;
+        }
+        TextureAtlasSprite sprite = finder.find(quad);
         float u0 = sprite.getU(0.0F);
         float u1 = sprite.getU(1.0F);
         float v0 = sprite.getV(0.0F);
@@ -158,26 +124,16 @@ public final class ConnectedGlass {
         float luMax = cropU1 ? 1.0F - CROP : 1.0F;
         float lvMin = cropV0 ? CROP : 0.0F;
         float lvMax = cropV1 ? 1.0F - CROP : 1.0F;
-        return new BakedQuad(
-                quad.position0(), quad.position1(), quad.position2(), quad.position3(),
-                remap(quad.packedUV0(), u0, u1, v0, v1, luMin, luMax, lvMin, lvMax),
-                remap(quad.packedUV1(), u0, u1, v0, v1, luMin, luMax, lvMin, lvMax),
-                remap(quad.packedUV2(), u0, u1, v0, v1, luMin, luMax, lvMin, lvMax),
-                remap(quad.packedUV3(), u0, u1, v0, v1, luMin, luMax, lvMin, lvMax),
-                quad.direction(),
-                quad.materialInfo()
-        );
-    }
-
-    /** Maps the sprite-local [0,1] range onto [luMin,luMax]x[lvMin,lvMax] in atlas space. */
-    private static long remap(long packedUv, float u0, float u1, float v0, float v1, float luMin, float luMax, float lvMin, float lvMax) {
-        float u = UVPair.unpackU(packedUv);
-        float v = UVPair.unpackV(packedUv);
-        float lu = (u - u0) / (u1 - u0);
-        float lv = (v - v0) / (v1 - v0);
-        return UVPair.pack(
-                u0 + (luMin + lu * (luMax - luMin)) * (u1 - u0),
-                v0 + (lvMin + lv * (lvMax - lvMin)) * (v1 - v0)
-        );
+        for (int vertex = 0; vertex < 4; vertex++) {
+            float lu = (quad.u(vertex) - u0) / (u1 - u0);
+            float lv = (quad.v(vertex) - v0) / (v1 - v0);
+            quad.uv(vertex,
+                    u0 + (luMin + lu * (luMax - luMin)) * (u1 - u0),
+                    v0 + (lvMin + lv * (lvMax - lvMin)) * (v1 - v0));
+        }
+        debug("CROP " + pathOf(block) + " face=" + face
+                + " crops(u0,u1,v0,v1)=" + cropU0 + "," + cropU1 + "," + cropV0 + "," + cropV1
+                + " at " + pos.getX() + "," + pos.getY() + "," + pos.getZ());
+        return true;
     }
 }

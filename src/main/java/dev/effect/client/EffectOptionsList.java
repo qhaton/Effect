@@ -50,8 +50,9 @@ public final class EffectOptionsList extends OptionsList {
 
     @Override
     protected void extractListSeparators(GuiGraphicsExtractor graphics) {
-        graphics.fill(this.getX(), this.getY() - 2, this.getRight(), this.getY(), 0xFF45454E);
-        graphics.fill(this.getX(), this.getBottom(), this.getRight(), this.getBottom() + 2, 0xFF45454E);
+        // No separator lines in the Effect settings list (user request):
+        // the header/footer strips are the gray lines above the list and
+        // above the bottom buttons.
     }
 
     @Override
