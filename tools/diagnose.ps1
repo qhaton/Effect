@@ -392,11 +392,15 @@ if($built){
 } else {
   W "built jar NOT FOUND (run .\gradlew.bat build first)"
 }
-$roots = @("$env:APPDATA\PrismLauncher\instances", "$env:APPDATA\.minecraft", "$env:APPDATA\MultiMC\instances", "$env:APPDATA\Prismlauncher\instances") | Where-Object { Test-Path $_ } | Select-Object -Unique
+$roots = @()
+foreach($p in @("$env:APPDATA\PrismLauncher\instances", "$env:APPDATA\PrismLauncher", "$env:APPDATA\.minecraft", "$env:APPDATA\MultiMC\instances", "$env:APPDATA\ElyPrismLauncher", "$env:LOCALAPPDATA\ElyPrismLauncher", "$env:USERPROFILE\Downloads", "$env:USERPROFILE\Desktop")){
+  if(Test-Path $p){ $roots += $p }
+}
 $installed = @()
 foreach($r in $roots){
-  $installed += Get-ChildItem -Path $r -Recurse -Filter "effect-*.jar" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '\\mods\\' }
+  $installed += Get-ChildItem -Path $r -Recurse -Filter "effect-*.jar" -ErrorAction SilentlyContinue -Depth 5 | Where-Object { $_.FullName -match '\\mods\\' }
 }
+$installed = $installed | Sort-Object FullName -Unique
 if($installed.Count -gt 0){
   foreach($j in $installed){
     W ("installed : " + $j.FullName)
@@ -405,25 +409,39 @@ if($installed.Count -gt 0){
       W "  !! STALE JAR: older than the fresh build - copy build\libs\effect-1.3.0.jar into this mods folder again"
     }
     Test-JarMixins $j.FullName
+    # code markers inside the INSTALLED jar (what the game actually runs)
+    try {
+      $zip = [System.IO.Compression.ZipFile]::OpenRead($j.FullName)
+      function Get-EntryText($zip,$name){ $e = $zip.GetEntry($name); if($e){ $r2 = New-Object System.IO.StreamReader($e.Open()); $t = $r2.ReadToEnd(); $r2.Dispose(); $t } else { $null } }
+      $cg = Get-EntryText $zip 'dev/effect/client/ConnectedGlass.class'
+      W ("  per-edge glass marker (EDGE_NEIGHBORS) : " + ($cg -ne $null -and $cg.Contains('EDGE_NEIGHBORS')))
+      $gg = Get-EntryText $zip 'dev/effect/mixin/client/GuiGraphicsExtractorMixin.class'
+      W ("  small-crosshair marker (hud/crosshair) : " + ($gg -ne $null -and $gg.Contains('hud/crosshair')))
+      $mjson = Get-EntryText $zip 'effect.client.mixins.json'
+      if($mjson){
+        $mj = ($mjson | ConvertFrom-Json)
+        W ("  mixins inside jar : " + $mj.mixins.Count + " | TitleScreen: " + ($mj.mixins -contains 'TitleScreenMixin') + " | GuiGraphicsExtractor: " + ($mj.mixins -contains 'GuiGraphicsExtractorMixin'))
+      }
+      $zip.Dispose()
+    } catch { W ("  (marker read error: " + $_.Exception.Message + ")") }
+    # game config near this jar (instance dir = two levels up from mods)
     $mcDir = Split-Path -Parent (Split-Path -Parent $j.FullName)
-    $cfg = Join-Path $mcDir "config\effect.json"
-    if(Test-Path $cfg){
-      W ("  config    : " + $cfg)
-      try {
-        $obj = Get-Content $cfg -Raw | ConvertFrom-Json
-        W ("    cleanTitleScreen = " + $obj.cleanTitleScreen + " | cleanWorldList = " + $obj.cleanWorldList + " | glowingOres = " + $obj.glowingOres + " | smoothWorldLoad = " + $obj.smoothWorldLoad)
-      } catch { W "    (config parse error)" }
-    } else {
-      W "  config    : (effect.json not found - defaults apply, cleanTitleScreen = true)"
+    foreach($cfg in @((Join-Path $mcDir "config\effect.json"), (Join-Path (Split-Path -Parent $mcDir) "config\effect.json"))){
+      if(Test-Path $cfg){
+        W ("  config    : " + $cfg)
+        Get-Content $cfg -Raw | ForEach-Object { $_.Trim() } | ForEach-Object { W ("    " + $_) }
+        break
+      }
     }
     $log = Join-Path $mcDir "logs\latest.log"
+    if(-not (Test-Path $log)){ $log = Join-Path (Split-Path -Parent $mcDir) "logs\latest.log" }
     if(Test-Path $log){
-      $hits = Get-Content $log -ErrorAction SilentlyContinue | Select-String -Pattern "effect.client.mixins|TitleScreenMixin|dev\.effect|Effect " | Select-Object -First 12
+      $hits = Get-Content $log -ErrorAction SilentlyContinue | Select-String -Pattern "effect.client.mixins|Effect |dev\.effect|ERROR|Mixin apply" | Select-Object -First 15
       foreach($h in $hits){ W ("  LOG | " + $h.Line.Trim()) }
     }
   }
 } else {
-  W "no effect jar found in known mods folders (Prism/.minecraft/MultiMC) - the launcher may use a custom path"
+  W "no effect jar found in known mods folders - searched: " + ($roots -join ', ')
 }
 
 $sb.ToString() | Out-File -FilePath $out -Encoding utf8

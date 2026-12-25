@@ -49,15 +49,23 @@ public class GuiGraphicsExtractorMixin {
             graphics.blitSprite(pipeline, sprite, x, y, width, height, color);
             return;
         }
-        float dx = (graphics.guiWidth() - width) / 2.0f - x;
-        float dy = (graphics.guiHeight() - height) / 2.0f - y;
-        if (dx == 0.0f && dy == 0.0f) {
-            graphics.blitSprite(pipeline, sprite, x, y, width, height, color);
-            return;
+        // Smaller crosshair: vanilla draws the 15x15 sprite (MC-157252 makes it
+        // also half a pixel off centre). Render it at 10x10, dead centre, with
+        // the fractional remainder applied through the pose.
+        final int size = 10;
+        float exactX = (graphics.guiWidth() - size) / 2.0f;
+        float exactY = (graphics.guiHeight() - size) / 2.0f;
+        int px = (int) exactX;
+        int py = (int) exactY;
+        float dx = exactX - px;
+        float dy = exactY - py;
+        if (dx != 0.0f || dy != 0.0f) {
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(dx, dy);
+            graphics.blitSprite(pipeline, sprite, px, py, size, size, color);
+            graphics.pose().popMatrix();
+        } else {
+            graphics.blitSprite(pipeline, sprite, px, py, size, size, color);
         }
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(dx, dy);
-        graphics.blitSprite(pipeline, sprite, x, y, width, height, color);
-        graphics.pose().popMatrix();
     }
 }
