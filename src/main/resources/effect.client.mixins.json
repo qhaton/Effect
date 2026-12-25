@@ -5,8 +5,10 @@
   "mixins": [
     "AbstractButtonMixin",
     "AbstractScrollAreaMixin",
+    "AbstractContainerScreenAccessor",
     "BlockBehaviourMixin",
     "ClientTelemetryMixin",
+    "CreativeModeInventoryScreenMixin",
     "EffectOptionsScreenMixin",
     "EntityRenderCullMixin",
     "FluidRendererMixin",

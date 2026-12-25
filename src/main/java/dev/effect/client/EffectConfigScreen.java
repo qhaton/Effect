@@ -290,14 +290,13 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         }
         List<?> cycle = cycleValues(option.values());
         if (!cycle.isEmpty() && cycle.contains(value)) {
-            this.list.addBig(new EffectButton(
-                    0, 0, 310, 20,
-                    Component.literal(option.toString() + ": " + value),
-                    pressed -> {
+            this.list.addBig(EffectSettingRow.action(
+                    this.font, 0, 0, 310, 20, option.toString(),
+                    () -> Component.literal(String.valueOf(option.get())),
+                    () -> {
                         int index = cycle.indexOf(option.get());
                         Object next = cycle.get((index + 1) % cycle.size());
                         setOptionValue(option, next);
-                        pressed.setMessage(Component.literal(option.toString() + ": " + option.get()));
                     }
             ));
             return;
@@ -347,14 +346,11 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         if (!this.matchesSearch(label)) {
             return;
         }
-        EffectButton button = new EffectButton(
-                0, 0, 310, 20, toggleText(label, getter.getAsBoolean()), pressed -> {
-            boolean next = !getter.getAsBoolean();
-            setter.accept(next);
-            pressed.setMessage(toggleText(label, next));
-        }
-        );
-        this.list.addBig(button);
+        this.list.addBig(EffectSettingRow.action(
+                this.font, 0, 0, 310, 20, label,
+                () -> Component.literal(getter.getAsBoolean() ? "ON" : "OFF"),
+                () -> setter.accept(!getter.getAsBoolean())
+        ));
     }
 
     private void addNumeric(
@@ -364,10 +360,10 @@ public class EffectConfigScreen extends VideoSettingsScreen {
         if (!this.matchesSearch(label)) {
             return;
         }
-        EffectNumericSetting setting = new EffectNumericSetting(
+        EffectNumericEditBox editor = EffectNumericSetting.createEditor(
                 this.font, label, initialValue, dragMin, dragMax, integer, setter
         );
-        this.list.addSmall(setting.slider(), setting.editor());
+        this.list.addBig(EffectSettingRow.numeric(this.font, 0, 0, 310, 20, label, editor));
     }
 
     private void addInfo(String text) {
@@ -428,10 +424,6 @@ public class EffectConfigScreen extends VideoSettingsScreen {
             Tab tab = entry.getKey();
             entry.getValue().setMessage(Component.literal((tab == this.currentTab ? "■ " : "") + tab.label));
         }
-    }
-
-    private static Component toggleText(String label, boolean value) {
-        return Component.literal(label + ": " + (value ? "ON" : "OFF"));
     }
 
     @Override

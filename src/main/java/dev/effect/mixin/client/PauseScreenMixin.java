@@ -64,6 +64,8 @@ public class PauseScreenMixin {
         return key.equals("gui.advancements")
                 || key.equals("gui.stats")
                 || key.equals("menu.sendFeedback")
-                || key.equals("menu.reportBugs");
+                || key.equals("menu.reportBugs")
+                || key.equals("gui.friends.open")
+                || key.equals("menu.playerReporting");
     }
 }

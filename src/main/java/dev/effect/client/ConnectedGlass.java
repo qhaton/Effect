@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -35,19 +36,40 @@ public final class ConnectedGlass {
     /**
      * Returns a frame-cropped copy of {@code quad} when the face lies in the
      * middle of a same-block transparent surface; otherwise the quad is
-     * returned unchanged.
+     * returned unchanged. Glass PANES (IronBarsBlock — glass panes, stained
+     * panes, iron bars) crop every face of a pane that connects to at least
+     * one same-block neighbour: pane arms map the full texture, so the same
+     * affine crop removes their frame line too.
      */
     public static BakedQuad cropIfSurrounded(BakedQuad quad, BlockAndTintGetter level, BlockState state, BlockPos pos) {
-        if (!EffectConfig.get().connectedGlass || !(state.getBlock() instanceof TransparentBlock)) {
+        if (!EffectConfig.get().connectedGlass) {
+            return quad;
+        }
+        boolean transparent = state.getBlock() instanceof TransparentBlock;
+        boolean pane = state.getBlock() instanceof IronBarsBlock;
+        if (!transparent && !pane) {
             return quad;
         }
         Direction face = quad.direction();
-        for (Direction direction : Direction.values()) {
-            if (direction == face || direction == face.getOpposite()) {
-                continue;
+        if (pane) {
+            boolean connected = false;
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                if (level.getBlockState(pos.relative(direction)).is(state.getBlock())) {
+                    connected = true;
+                    break;
+                }
             }
-            if (!level.getBlockState(pos.relative(direction)).is(state.getBlock())) {
+            if (!connected) {
                 return quad;
+            }
+        } else {
+            for (Direction direction : Direction.values()) {
+                if (direction == face || direction == face.getOpposite()) {
+                    continue;
+                }
+                if (!level.getBlockState(pos.relative(direction)).is(state.getBlock())) {
+                    return quad;
+                }
             }
         }
         TextureAtlasSprite sprite = quad.materialInfo().sprite();
