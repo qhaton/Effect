@@ -97,16 +97,16 @@ public final class ConnectedGlass {
      * edge of the quad that touches same-glass neighbours, and also removes
      * the diagonal glint "dots" near connected edges (user request).
      *
-     * <p>The vanilla glass texture (verified against the real 26.2 asset,
-     * pixel-audited) is: 1px frame at the border + two diagonal streak
-     * clusters at texel columns 3-5 (top-left) and 12-13 (bottom-right).
+     * <p>The glass texture (Effect override of the real 26.2 asset, see
+     * tools/make_glass.py) is: 1px frame at the border + two small faded
+     * diagonal streaks at texels 2-3 (top-left) and 12-13 (bottom-right).
      * Per axis:
      * <ul>
-     *   <li>no edge connected -> full range (vanilla look, frame + dots);</li>
+     *   <li>no edge connected -> full range (vanilla look, small dots);</li>
      *   <li>one edge connected -> crop from that side past its streak
-     *       cluster ([6/16 .. 1] for u0, [0 .. 10/16] for u1), keeping the
+     *       cluster ([4/16 .. 1] for u0, [0 .. 12/16] for u1), keeping the
      *       opposite side fully vanilla;</li>
-     *   <li>both edges connected -> interior plain range [6/16 .. 10/16]
+     *   <li>both edges connected -> interior plain range [4/16 .. 12/16]
      *       (no frame, no dots on that axis).</li>
      * </ul>
      * Always returns {@code true} (keep the quad); only texture coordinates
@@ -150,9 +150,14 @@ public final class ConnectedGlass {
         return true;
     }
 
-    /** Interior plain range of the glass texture (no frame, no glint dots). */
-    private static final float PLAIN_LO = 6.0F / 16.0F;
-    private static final float PLAIN_HI = 10.0F / 16.0F;
+    /**
+     * Interior plain range of the glass texture (no frame, no glint dots).
+     * The Effect glass override (tools/make_glass.py) keeps the vanilla
+     * frame and shrinks the streaks to texels 2-3 and 12-13, so the clean
+     * interior starts at 4/16 and ends at 12/16.
+     */
+    private static final float PLAIN_LO = 4.0F / 16.0F;
+    private static final float PLAIN_HI = 12.0F / 16.0F;
 
     private static float[] axisRange(boolean loConnected, boolean hiConnected) {
         if (loConnected && hiConnected) {
