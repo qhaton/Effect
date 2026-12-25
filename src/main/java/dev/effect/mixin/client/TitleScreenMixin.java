@@ -76,6 +76,30 @@ public abstract class TitleScreenMixin {
             }
         }
 
+        // Move Options/Quit into the freed Realms/Online row (directly under
+        // Multiplayer): vanilla anchors them to the very bottom, where they
+        // collided with the relocated icon row. The row position is derived
+        // from the multiplayer button's actual Y so it adapts to forks.
+        int rowY = -1;
+        for (GuiEventListener listener : self.children()) {
+            if (listener instanceof AbstractWidget widget && effect$isKey(widget, "menu.multiplayer")) {
+                rowY = widget.getY() + 24;
+                break;
+            }
+        }
+        if (rowY >= 0) {
+            for (GuiEventListener listener : new ArrayList<>(self.children())) {
+                if (!(listener instanceof AbstractWidget widget)) {
+                    continue;
+                }
+                if (effect$isKey(widget, "menu.options")) {
+                    widget.setPosition(self.width / 2 - 100, rowY);
+                } else if (effect$isKey(widget, "menu.quit")) {
+                    widget.setPosition(self.width / 2 + 2, rowY);
+                }
+            }
+        }
+
         // Icon row, bottom centre: 3 icons of 20px with 4px gaps.
         int y = self.height - 28;
         int x = self.width / 2 - 34;
