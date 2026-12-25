@@ -1,0 +1,63 @@
+package dev.effect.mixin.client;
+
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Redirect;
+
+/**
+ * MC-157252: the 15x15 crosshair is placed with integer division of an odd
+ * size, leaving it half a GUI pixel off centre — the offset grows with the
+ * GUI scale (up to several physical pixels).
+ *
+ * <p>The fix lives inside {@code GuiGraphicsExtractor.blitSprite} rather
+ * than at the call site in {@code Hud}: the blit method is the one piece of
+ * the HUD pipeline every element passes through (so it is never rewritten
+ * by other mods), while the {@code Hud.extractCrosshair} call site proved
+ * unstable in the wild — on a real setup the injection found 0 targets and
+ * crashed the launch, even though the vanilla call is present in the 26.2
+ * sources. The redirect intercepts the internal 6-arg to 7-arg delegation
+ * and is gated to the main crosshair sprite only (15x15,
+ * {@code minecraft:hud/crosshair}); attack indicator sprites (16x16, 16x4)
+ * and the 10-arg progress blit pass through untouched.
+ *
+ * <p>{@code require = 0}: if the delegation ever disappears upstream, the
+ * fix silently disables itself (vanilla positioning is kept) instead of
+ * failing the launch.
+ */
+@Mixin(GuiGraphicsExtractor.class)
+public class GuiGraphicsExtractorMixin {
+
+    @Redirect(
+            method = "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V",
+                    require = 0
+            )
+    )
+    private void effect$centerCrosshair(GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier sprite,
+                                        int x, int y, int width, int height, int color) {
+        boolean mainCrosshair = pipeline == RenderPipelines.CROSSHAIR
+                && width == 15 && height == 15
+                && "minecraft".equals(sprite.getNamespace())
+                && "hud/crosshair".equals(sprite.getPath());
+        if (!mainCrosshair) {
+            graphics.blitSprite(pipeline, sprite, x, y, width, height, color);
+            return;
+        }
+        float dx = (graphics.guiWidth() - width) / 2.0f - x;
+        float dy = (graphics.guiHeight() - height) / 2.0f - y;
+        if (dx == 0.0f && dy == 0.0f) {
+            graphics.blitSprite(pipeline, sprite, x, y, width, height, color);
+            return;
+        }
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(dx, dy);
+        graphics.blitSprite(pipeline, sprite, x, y, width, height, color);
+        graphics.pose().popMatrix();
+    }
+}

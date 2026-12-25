@@ -170,19 +170,22 @@ public class LevelRendererMixin {
 
     /**
      * Smooth world transitions: the section fade-in duration vanilla reads
-     * here is {@code options.chunkSectionFadeInTime * 1000} (Mth.floor is
-     * the only Mth.floor call in this method, so the expression redirect is
-     * unambiguous). With smoothWorldLoad the fade is floored at 700 ms so
-     * freshly loaded sections appear gradually even when the vanilla option
-     * is 0 — a render-side value only, user options are never written.
+     * here is {@code options.chunkSectionFadeInTime * 1000}. Vanilla
+     * {@code Mth.floor(double)} returns an {@code int} (widened to the long
+     * {@code fadeDuration} at the call site — the true-26.2 sources have no
+     * {@code Mth.floor(D)J}), and this is the only {@code Mth.floor} call in
+     * the method, so the expression redirect is unambiguous. With
+     * {@code smoothWorldLoad} the fade is floored at 700 ms so freshly loaded
+     * sections appear gradually even when the vanilla option is 0 — a
+     * render-side value only, user options are never written.
      */
     @ModifyExpressionValue(method = "compileSections", at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/util/Mth;floor(D)J"
+            target = "Lnet/minecraft/util/Mth;floor(D)I"
     ))
-    private long effect$fadeFloor(long original) {
-        if (EffectConfig.get().smoothWorldLoad && original < 700L) {
-            return 700L;
+    private int effect$fadeFloor(int original) {
+        if (EffectConfig.get().smoothWorldLoad && original < 700) {
+            return 700;
         }
         return original;
     }

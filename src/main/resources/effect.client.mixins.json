@@ -13,7 +13,7 @@
     "EffectOptionsScreenMixin",
     "EntityRenderCullMixin",
     "FluidRendererMixin",
-    "HudMixin",
+    "GuiGraphicsExtractorMixin",
     "InterfaceFpsLimitMixin",
     "ItemEntityRendererMixin",
     "ItemEntityRenderStateMixin",

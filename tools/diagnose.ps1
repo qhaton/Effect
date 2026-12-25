@@ -281,13 +281,15 @@ Probe "leaf culling config field" 'dev.effect.EffectConfig' 'cullLeaves'
 Probe "UI FPS cap constant" 'dev.effect.EffectConfig' 'INTERFACE_FPS_LIMIT'
 Probe-Exists 'dev.effect.mixin.client.BlockBehaviourMixin'
 Probe-Exists 'dev.effect.mixin.client.PauseScreenMixin'
-Probe-Exists 'dev.effect.mixin.client.HudMixin'
+Probe-Exists 'dev.effect.mixin.client.GuiGraphicsExtractorMixin'
 Probe-Exists 'net.minecraft.client.gui.screens.PauseScreen'
 Probe-Bytecode "pause grid row helper addChild" 'net.minecraft.client.gui.layouts.GridLayout$RowHelper' 'addChild:'
 Probe "pause button redirect" 'dev.effect.mixin.client.PauseScreenMixin' 'RowHelper;add'
 Probe-Exists 'net.minecraft.client.gui.Hud'
 Probe-Bytecode "crosshair blit call site" 'net.minecraft.client.gui.Hud' 'blitSprite:'
-Probe "crosshair centering redirect" 'dev.effect.mixin.client.HudMixin' 'extractCrosshair'
+Probe-Bytecode "crosshair 6->7 delegation (runtime truth)" 'net.minecraft.client.gui.GuiGraphicsExtractor' 'blitSprite:(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V'
+Probe "crosshair centering redirect" 'dev.effect.mixin.client.GuiGraphicsExtractorMixin' 'effect$centerCrosshair'
+Probe-Bytecode "vanilla floor(D)I in compileSections (runtime truth)" 'net.minecraft.client.renderer.LevelRenderer' 'floor:(D)I'
 
 W ""
 W "===== 10. BATCH-2 WAVE-2 (C418 music, smooth scroll, hover, flat items) ====="

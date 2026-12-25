@@ -10,8 +10,12 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Clean world list: hides the search box (and stops it from grabbing the
- * initial keyboard focus). The list itself stays fully functional.
+ * Clean world list: hides the search box. Vanilla 26.2 gives the initial
+ * keyboard focus through {@code Screen.setInitialFocus()} (first focusable
+ * child), and invisible widgets are skipped by focus navigation
+ * ({@code AbstractWidget.nextFocusPath} checks {@code isActive()}), so a
+ * hidden search box can never grab the focus — no further hooks needed.
+ * The list itself stays fully functional.
  */
 @Mixin(SelectWorldScreen.class)
 public class SelectWorldScreenMixin {
@@ -23,14 +27,6 @@ public class SelectWorldScreenMixin {
     private void effect$hideSearchBox(CallbackInfo ci) {
         if (EffectConfig.get().cleanWorldList && this.searchBox != null) {
             this.searchBox.setVisible(false);
-        }
-    }
-
-    /** vanilla calls setInitialFocus() after init; skip it so typing goes to hotkeys, not the hidden box. */
-    @Inject(method = "setInitialFocus()V", at = @At("HEAD"), cancellable = true)
-    private void effect$noSearchFocus(CallbackInfo ci) {
-        if (EffectConfig.get().cleanWorldList) {
-            ci.cancel();
         }
     }
 }
